@@ -1,10 +1,6 @@
-# Entry points / run scripts
+# Patch Agent entry points
 
-## Work locally (i.e., without a sandbox)
-
-* `hello_world.py` - Extremely simple example of how to use the `default.py` agent.
-* `mini.py` - Uses the `interactive.py` agent.
-
-## Extras
-
-* `extra/swebench.py` - Benchmark the performance of the `default.py` agent.
+- `mini` opens a persistent terminal session.
+- `mini-extra workbench` serves the browser interface.
+- `mini-extra workbench-eval` evaluates the shared session runtime.
+- `mini-extra workbench-report` summarizes a session archive.

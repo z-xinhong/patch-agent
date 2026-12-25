@@ -15,9 +15,8 @@ subcommands = [
     ("minisweagent.run.utilities.inspector", ["inspect", "i", "inspector"], "Run inspector (browse trajectories)"),
     ("minisweagent.run.utilities.workbench", ["workbench"], "Run the local browser workbench"),
     ("minisweagent.run.utilities.workbench_report", ["workbench-report"], "Summarize workbench usage and verification"),
-    ("minisweagent.run.benchmarks.swebench", ["swebench"], "Evaluate on SWE-bench (batch mode)"),
-    ("minisweagent.run.benchmarks.swebench_single", ["swebench-single"], "Evaluate on SWE-bench (single instance)"),
-    ("minisweagent.run.benchmarks.programbench", ["programbench"], "Run on ProgramBench (batch mode)"),
+    ("minisweagent.run.benchmarks.runtime_eval", ["runtime-eval"], "Measure sandbox concurrency and fault recovery"),
+    ("minisweagent.run.benchmarks.workbench_eval", ["workbench-eval"], "Evaluate the shared Workbench session engine"),
 ]
 
 

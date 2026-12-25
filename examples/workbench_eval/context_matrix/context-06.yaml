@@ -1,0 +1,10 @@
+id: context-06
+history:
+  tier: medium
+  seed_messages: 12
+memory_notes: 2
+request: long
+focus: disjoint_ranges_preserved
+expected_full_variant:
+- older_output_shortened
+- tool_pairs_preserved

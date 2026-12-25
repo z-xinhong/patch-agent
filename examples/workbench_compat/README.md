@@ -34,6 +34,14 @@ acceptance, input, cache misses, and recall calls. The fixture also permits a
 second diagnostic call or direct file reading, which should be counted when
 comparing approaches.
 
+To measure the effect of evidence search, run two fresh sessions with the
+`evidence` strategy and identical settings. Set
+`-c workbench.context.search_evidence=false` for the run with ID-based recall
+only. Evidence search is enabled by default. The Context tab shows search
+queries and result counts. The report includes `search_calls`, `search_hits`
+and `recall_calls`. Compare independent acceptance, input tokens and repeated
+diagnostic commands.
+
 The evidence strategy uses three input-budget thresholds. The soft threshold
 shortens older outputs, the hard threshold removes older tool exchanges as
 complete groups, and the summary threshold compresses completed user tasks if

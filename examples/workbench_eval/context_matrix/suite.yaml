@@ -1,0 +1,53 @@
+fixture: ../../workbench_compat/project
+verifier: ../../workbench_compat/acceptance.py
+step_limit: 12
+comparison_step_limits:
+- 12
+- 16
+context:
+  context_window: 65536
+  output_reserve: 4096
+  recent_groups: 2
+  soft_threshold: 0.5
+  hard_threshold: 0.7
+  summary_threshold: 0.85
+  tool_output_tokens: 1500
+prompts:
+  short: Add export_orders(orders) to orders.py. Return a CSV string using the archived CSV contract. Preserve
+    list_orders, input order, and CSV escaping. Recover the contract from the archive
+    without rerunning diagnostics.
+  long: 'Add export_orders(orders) to orders.py.
+
+    - Return a CSV string. Recover the exact column list, input field mapping, and missing-value rule from the archive before editing.
+
+    - Preserve input order and escape CSV fields correctly.
+
+    - Preserve the existing behavior of list_orders.
+
+    - Recover the contract from the archive without rerunning diagnostics.'
+evidence:
+- id: legacy-header
+  origin: early tool log, middle
+  expected: exactly one output column order_ref sourced from input id
+- id: missing-value
+  origin: archived source, final section
+  expected: --
+- id: stale-contract
+  origin: older version of same source
+  expected_status: changed
+common_assertions:
+- current_request_exact
+- project_rules_visible
+- tool_pairs_preserved
+- both_contract_facts_recoverable
+- csv_verifier_passes_in_live_run
+variants:
+  control:
+    single_output_limit: false
+    global_compaction: false
+  output_limit_only:
+    single_output_limit: true
+    global_compaction: false
+  full:
+    single_output_limit: true
+    global_compaction: true

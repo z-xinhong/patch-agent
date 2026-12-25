@@ -25,7 +25,7 @@ function requestKey(session, action) {
 }
 
 function inProgress(status) {
-  return status === "running" || status === "stopping";
+  return ["queued", "running", "stopping"].includes(status);
 }
 
 function node(tag, className, text = "") {
@@ -78,7 +78,7 @@ function renderSessions() {
       button.title = session.title;
       button.setAttribute("aria-current", String(active?.id === session.id));
       const label = {
-        running: session.needs_approval ? "待确认" : "运行中",
+        queued: "排队中", running: session.needs_approval ? "待确认" : "运行中",
         stopping: "正在停止", interrupted: "上次中断", cancelled: "已停止",
       }[session.status] || session.id.slice(0, 8);
       button.append(node("strong", "", session.title), node("span", inProgress(session.status) ? "busy-session" : "", label));
@@ -110,6 +110,8 @@ function selectSession(session) {
   element("current-workspace").textContent = session.workspace;
   element("current-workspace").title = session.workspace;
   element("calls").textContent = "0 次调用";
+  element("scheduling").textContent = "";
+  element("resources").textContent = "";
   showError();
   renderSessions();
   renderState();
@@ -123,6 +125,7 @@ function renderState() {
     : active?.pending ? "approval" : active?.status;
   state.dataset.state = current || "";
   state.textContent = ({
+    queued: active?.position ? `排队第 ${active.position} 位` : "排队中",
     loading: "加载中", ready: "可继续", running: "运行中", approval: "待确认", error: "会话异常",
     interrupted: "上次中断 · 可续聊", missing: "工作区不可用",
     stopping: "正在停止", cancelled: "已停止 · 可续聊",
@@ -137,11 +140,12 @@ function renderState() {
   element("send").disabled = input.disabled || !input.value.trim();
   element("stop-turn").hidden = !running;
   element("stop-turn").disabled = !active?.turnId || active.status === "stopping" || busy.has(requestKey(active, "stop"));
-  element("stop-turn").textContent = active?.status === "stopping" ? "正在停止…" : "停止本轮";
+  element("stop-turn").textContent = active?.status === "queued" ? "取消排队" : active?.status === "stopping" ? "正在停止…" : "停止本轮";
   element("delete-session").hidden = !active;
   element("delete-session").disabled = running || sending || deleting || applying;
   element("delete-session").title = running ? "请先停止本轮" : "";
   element("refresh-changes").disabled = !active;
+  if (running) for (const button of changes.querySelectorAll(".sandbox-review button")) button.disabled = true;
   approval.hidden = !active?.pending;
   element("approval-title").textContent = ({
     preflight: "确认环境预检", verification: "确认提交验证",
@@ -159,8 +163,20 @@ function commandCard(event) {
   const passed = event.returncode === 0;
   heading.append(node("strong", passed ? "exit-ok" : "exit-fail", `[${event.returncode}] `));
   heading.append(document.createTextNode(event.command.replaceAll("\n", " ")));
+  const audit = event.tool_result;
+  const outcome = audit ? ({
+    ok: "已执行", rejected: "未执行", failed: "执行失败",
+    partial_success: "命令失败，工作区已变化", timed_out: "执行超时", cancelled: "已取消",
+  })[audit.status] : "";
+  const details = audit && [
+    outcome, audit.error_code,
+    audit.affected_paths?.length ? `影响文件：${audit.affected_paths.join("、")}` : "",
+    audit.workspace_identity_changed ? "Git 状态有变化" : "",
+    audit.audit_limited ? "变更记录受扫描范围限制" : "",
+  ].filter(Boolean).join(" · ");
   card.append(heading, node("pre", "", [
-    event.recall_heading || event.command, event.text || "（无输出）", event.error, event.truncated ? "（输出预览已截断）" : "",
+    event.recall_heading || event.command, details, event.text || "（无输出）",
+    event.error, event.truncated ? "（输出预览已截断）" : "",
   ].filter(Boolean).join("\n\n")));
   const evidence = event.recalled || event.evidence;
   if (evidence) {
@@ -245,10 +261,38 @@ function showVerification(check, backend) {
 }
 
 const tokenLabels = {
-  task: "任务", project_rules: "项目规则", instructions: "系统指令",
-  history: "对话历史", observations: "工具观察", tools: "工具定义", summary: "旧任务摘要",
-  background: "稳定背景", working_memory: "任务状态", relevant_memory: "相关旧记忆", current_request: "当前请求",
+  system: "系统指令", repository: "AGENTS.md", task: "任务", project_rules: "项目规则", instructions: "L4 系统与项目规则",
+  history: "L1 会话历史", project_memory: "L2 项目记忆", user_memory: "L3 用户记忆",
+  workspace: "仓库基线", observations: "工具观察", tools: "工具定义", summary: "旧任务摘要",
+  background: "稳定背景", working_memory: "工作记忆", relevant_memory: "相关记忆", current_request: "当前请求",
 };
+
+function showWorkspaceContext(snapshot) {
+  let panel = contextPanel.querySelector(".workspace-context");
+  if (!snapshot) {
+    panel?.remove();
+    return;
+  }
+  if (panel?.dataset.sampledAt === String(snapshot.sampled_at)) return;
+  if (!panel) {
+    panel = node("details", "workspace-context");
+    panel.append(node("summary"), node("pre"));
+    contextPanel.prepend(panel);
+  }
+  panel.dataset.sampledAt = snapshot.sampled_at;
+  panel.querySelector("summary").textContent = ["仓库基线", snapshot.branch, ...snapshot.stack].filter(Boolean).join(" · ");
+  panel.querySelector("pre").textContent = [
+    `采集时间  ${new Date(snapshot.sampled_at * 1000).toLocaleString()}`,
+    `工作目录  ${snapshot.cwd}`,
+    snapshot.repo_root && `仓库根目录  ${snapshot.repo_root}`,
+    snapshot.default_branch && `默认分支  ${snapshot.default_branch}`,
+    snapshot.directories.length && `目录  ${snapshot.directories.join("  ")}`,
+    snapshot.documents.length && `入口  ${snapshot.documents.join("  ")}`,
+    `AGENTS.md  ${snapshot.has_rules ? "已加载" : "无规则"}`,
+    snapshot.repo_root && `工作区状态\n${snapshot.status || "无改动"}`,
+    snapshot.recent_commits && `最近提交\n${snapshot.recent_commits}`,
+  ].filter(Boolean).join("\n");
+}
 
 function appendContext(event) {
   const session = active;
@@ -303,11 +347,24 @@ function appendContext(event) {
   const card = node("details");
   card.dataset.request = event.request;
   card.append(node("summary", "", `请求 ${event.request} · ${number(event.estimated)} / ${number(event.limit)}`));
-  const categories = Object.entries(event.categories).map(([key, value]) => {
+  const categories = Object.entries(event.section_tokens || event.categories).map(([key, value]) => {
     const budget = event.section_budgets?.[key];
     return `${tokenLabels[key]} ${number(value)}${Number.isInteger(budget) ? ` / ${number(budget)}` : ""}`;
   });
   card.append(node("p", "context-line", categories.join(" · ")));
+  if (event.protected_over_budget?.length) {
+    card.append(node("p", "context-line", "保留超出目标预算的指令 · " + event.protected_over_budget.map(key => tokenLabels[key]).join("、")));
+  }
+  if (event.history_counts) {
+    const counts = event.history_counts;
+    card.append(node("p", "context-line",
+      `会话历史 · 用户 ${counts.user} · 模型 ${counts.assistant} · 工具 ${counts.tool} · 压缩记录 ${counts.notes}`));
+  }
+  for (const [name, text] of Object.entries(event.memory || {})) {
+    const section = node("details");
+    section.append(node("summary", "", tokenLabels[name]), node("pre", "", text));
+    card.append(section);
+  }
   card.append(node("p", "context-line",
     `压缩前估算 ${number(event.before)} · 输出预留 ${number(event.output_reserve)} · 缩短 ${event.shortened.length} 条 · 移出 ${event.removed.length} 条`));
   if (event.thresholds) {
@@ -360,6 +417,9 @@ function appendEvent(event) {
   })[event.kind];
   if (!label) return;
   entry.append(node("h2", "entry-label", label));
+  if (event.timing) {
+    entry.append(node("p", "context-line", `排队 ${event.timing.queued_seconds}s · 执行 ${event.timing.execution_seconds}s`));
+  }
   if (event.text) {
     if (event.html && ["assistant", "finish"].includes(event.kind)) {
       const markdown = node("div", "markdown");
@@ -394,11 +454,12 @@ async function updateSession() {
         renderSessions();
       }
       Object.assign(session, {
-        status: data.status, pending: data.pending, turnId: data.turn_id,
+        status: data.status, position: data.scheduler.position, pending: data.pending, turnId: data.turn_id,
         backend: data.backend, workspaceAvailable: data.workspace_available,
         contextStrategy: data.context_strategy, contextSettings: data.context_settings, archive: data.archive,
       });
       showResume(data.resume);
+      showWorkspaceContext(data.workspace_context);
       if (!session.verification || session.verification.evidence !== data.verification.evidence
           || data.verification.status !== "passed") {
         session.verification = data.verification;
@@ -411,6 +472,11 @@ async function updateSession() {
       model.textContent = data.model;
       model.title = data.model;
       element("calls").textContent = `${data.calls} 次调用`;
+      const {running, max_workers, queued} = data.scheduler;
+      const runtime = data.runtime;
+      element("resources").textContent = `预热 ${runtime.warm} · 已分配 ${runtime.reserved_cpu.toFixed(1)} 核 / ${runtime.reserved_memory_mb} MiB`;
+      element("scheduling").textContent = `运行 ${running}/${max_workers} · 排队 ${queued}`
+        + (data.timing ? ` · 等待 ${data.timing.queued_seconds.toFixed(1)}s · 执行 ${data.timing.execution_seconds.toFixed(1)}s` : "");
       if (needsDiff) refreshChanges();
       setConnection(true);
       renderState();
@@ -435,7 +501,75 @@ function diffCard(file) {
   }
   if (suffix) preview.append(document.createTextNode(suffix));
   card.append(node("summary", "", `${labels[file.status]} · ${file.path}`), preview);
+  if (file.upstream) {
+    card.append(node("p", "context-line", "原项目相对基线的改动"),
+      node("pre", "", file.upstream.diff || "原项目存在二进制、权限或行尾变化"));
+  }
   return card;
+}
+
+function sandboxReview(session, data) {
+  const panel = node("div", "sandbox-review");
+  panel.append(node("p", "", "沙箱副本 · 仅接受改动会写入原项目"));
+  const choices = new Map();
+  if (data.upstream.length) {
+    panel.append(node("p", "", `原项目变化 ${data.upstream.length} 个文件 · 冲突 ${data.conflicts.length} 个`));
+  }
+  for (const name of data.conflicts) {
+    const label = node("label", "", name);
+    const select = node("select");
+    for (const [title, value] of [["请选择冲突处理方式", ""], ["保留原项目", "project"], ["保留沙箱", "workspace"]]) {
+      select.add(new Option(title, value));
+    }
+    choices.set(name, select);
+    label.append(select);
+    panel.append(label);
+  }
+  const points = node("select");
+  points.setAttribute("aria-label", "选择检查点");
+  const names = {before: "任务开始", after: "任务结束", action: "文件改动", manual: "手动保存",
+    cancelled: "任务取消", accept: "已接受", discard: "已丢弃", sync: "同步", restore: "恢复"};
+  for (const point of [...data.checkpoints].reverse()) {
+    const when = new Date(point.created_at * 1000).toLocaleString();
+    points.add(new Option(`${names[point.kind] || point.kind} · ${when} · ${point.id.slice(0, 8)}`, point.id));
+  }
+  const actions = [
+    ["accept", "接受改动", `合并并写回 ${data.count} 个文件到 ${session.workspace}？`],
+    ["discard", "丢弃改动", "恢复到上次审核基线？所有未接受内容及临时文件都将丢失。"],
+    ["sync", "同步原项目", "合并原项目改动到工作副本并更新基线？冲突按所选整份文件处理。"],
+    ["prewarm", "预热容器", ""],
+    ["checkpoint", "保存检查点", ""],
+    ["restore", "恢复检查点", "恢复所选检查点？未保存的修改和临时文件将丢失，原项目保持不变。"],
+  ];
+  for (const [action, label, question] of actions) {
+    if (action === "prewarm" && !data.can_prewarm) continue;
+    if (action === "restore") {
+      if (!points.length) continue;
+      panel.append(points);
+    }
+    const button = node("button", "quiet", label);
+    button.type = "button";
+    button.disabled = inProgress(session.status) || (action === "accept" && (!data.count || choices.size > 0))
+      || (action === "sync" && !data.upstream.length);
+    button.onclick = async () => {
+      const resolutions = Object.fromEntries([...choices].map(([name, select]) => [name, select.value]));
+      if (action === "sync" && Object.values(resolutions).includes("")) {
+        window.alert("请逐个选择冲突文件的保留版本。");
+        return;
+      }
+      if (question && !window.confirm(question)) return;
+      for (const control of panel.querySelectorAll("button")) control.disabled = true;
+      try {
+        await api(`/${session.id}/${action}`, {revision: data.revision, point: points.value, resolutions});
+      } catch (error) {
+        window.alert(error.message);
+      } finally {
+        if (active === session) refreshChanges();
+      }
+    };
+    panel.append(button);
+  }
+  return panel;
 }
 
 async function refreshChanges() {
@@ -451,6 +585,8 @@ async function refreshChanges() {
     if (currentTab !== "changes") return;
     const expanded = new Set([...changes.querySelectorAll("details[open] summary")].map((summary) => summary.textContent));
     changes.replaceChildren();
+    element("inspector-label").textContent = data.revision ? "待审核改动" : "会话开始以来";
+    if (data.revision) changes.append(sandboxReview(session, data));
     if (!data.files.length) changes.append(node("p", "empty", "暂无文件改动。"));
     for (const file of data.files) {
       const card = diffCard(file);
@@ -578,7 +714,7 @@ composer.addEventListener("submit", async (event) => {
   if (!message || busy.has(requestKey(session, "context"))
       || !["ready", "interrupted", "cancelled"].includes(session?.status)
       || session.workspaceAvailable === false) return;
-  await sessionRequest(session, "send", {message}, () => {
+  await sessionRequest(session, "send", {message, priority: Number(element("priority").value)}, () => {
     drafts.delete(session.id);
     if (active?.id === session.id) {
       input.value = "";
@@ -618,6 +754,8 @@ function clearSession() {
   element("verification-state").hidden = true;
   showResume(null);
   element("calls").textContent = "0 次调用";
+  element("scheduling").textContent = "";
+  element("resources").textContent = "";
   element("model").textContent = "未选择模型";
   element("title").textContent = "工作台";
   element("current-workspace").textContent = "选择一个工作区开始";
@@ -717,3 +855,46 @@ window.setInterval(() => {
   if (active) updateSession();
   else if (!defaultWorkspace) initialize();
 }, 900);
+
+const memoryDialog = element("memory-dialog");
+async function manageMemory(session, change = {}) {
+  if (!session || active !== session) return;
+  try {
+    const {items} = await api(`/${session.id}/memory`, change);
+    if (active !== session) return;
+    const list = element("memory-items");
+    list.replaceChildren();
+    if (!items.length) list.append(node("p", "empty", "暂无自动提取或手动保存的记忆。"));
+    for (const item of items) {
+      const card = node("article");
+      const deleted = item.status === "deleted";
+      const title = [item.scope === "global" ? "全局" : "项目", item.kind, item.key,
+        item.disabled ? "已禁用" : item.status].filter(Boolean);
+      card.append(node("strong", "", title.join(" · ")), node("p", "", item.fact || "已删除"));
+      const source = [item.session, ...(item.evidence || []), item.path, item.quote].filter(Boolean);
+      if (source.length) card.append(node("small", "", source.join(" · ")));
+      const controls = node("div");
+      function button(label, action) {
+        const control = node("button", "quiet", label);
+        control.onclick = () => {
+          const value = action === "edit" ? window.prompt("修改记忆", item.fact) : "";
+          if (value === null || (action === "purge" && !window.confirm("彻底删除这条记忆？"))) return;
+          manageMemory(session, {action, id: item.id, scope: item.scope, value});
+        };
+        controls.append(control);
+      }
+      if (!deleted) {
+        button("编辑", "edit");
+        button(item.disabled ? "启用" : "禁用", item.disabled ? "enable" : "disable");
+        button("删除", "delete");
+      } else button("彻底删除", "purge");
+      if (item.undoable) button("撤销", "undo");
+      card.append(controls);
+      list.append(card);
+    }
+    if (!memoryDialog.open) memoryDialog.showModal();
+  } catch (error) {
+    window.alert(error.message);
+  }
+}
+element("manage-memory").onclick = () => manageMemory(active);

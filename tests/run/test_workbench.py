@@ -1,17 +1,23 @@
 import asyncio
+import json
+import re
+import subprocess
 import time
 from pathlib import Path
 from threading import Event, Thread
 
 import pytest
 from litellm import ModelResponse
+from typer.testing import CliRunner
 
 from minisweagent.config import builtin_config_dir, get_config_from_spec
 from minisweagent.exceptions import FormatError, Submitted
 from minisweagent.models.test_models import make_toolcall_output
-from minisweagent.run.utilities.workbench import Session, ToolAction, render_event
 from minisweagent.run.utilities.workbench_changes import WorkspaceSnapshot
+from minisweagent.run.utilities.workbench_context import ContextBudget
 from minisweagent.run.utilities.workbench_lifecycle import TurnCancelled, WorkspaceCommands, wait_for_model
+from minisweagent.run.utilities.workbench_report import app as report_app
+from minisweagent.run.utilities.workbench_session import Session, ToolAction, render_event
 from minisweagent.run.utilities.workbench_workspace import WorkbenchConfig, Workspace
 
 
@@ -48,7 +54,10 @@ def test_workbench_confirms_commands_and_continues_same_session(tmp_path: Path) 
     session = Session(workspace, config)
 
     session.start("Create the order file.")
-    pending = _wait_for(session, "pending")["pending"]
+    active = _wait_for(session, "pending")
+    pending = active["pending"]
+    assert active["calls"] == 1
+    first_turn_id = active["turn_id"]
     assert pending["commands"] == ["echo original > orders.py"]
     assert not (workspace / "orders.py").exists()
     session.decide(pending["id"], True)
@@ -57,27 +66,31 @@ def test_workbench_confirms_commands_and_continues_same_session(tmp_path: Path) 
 
     config["model"]["outputs"] = config["model"]["outputs"][2:]
     session = Session.restore(session.directory, config)
-    assert session.agent is None
+    assert session.loop is None
     assert session.view()["calls"] == 2
     assert session.evidence.recall("E000001")["output"] == ""
     assert session.changes_payload()["files"][0]["path"] == "orders.py"
 
     session.start("Keep working on the order file.")
-    pending = _wait_for(session, "pending")["pending"]
+    active = _wait_for(session, "pending")
+    pending = active["pending"]
+    assert active["calls"] == 3
+    with pytest.raises(ValueError, match="已结束"):
+        session.stop(first_turn_id)
     with pytest.raises(ValueError, match="已处理"):
         session.decide("stale-id", True)
     session.decide(pending["id"], False)
     session.decide(_wait_for(session, "pending")["pending"]["id"], True)
     assert _wait_for(session, "status", "ready")["calls"] == 4
     assert (workspace / "orders.py").read_text() == "original\n"
-    assert [m["tool_call_id"] for m in session.agent.messages if m.get("role") == "tool"] == [
+    assert [m["tool_call_id"] for m in session.messages if m.get("role") == "tool"] == [
         "write",
         "submit-first",
         "rejected",
         "submit-second",
     ]
-    assert [m["role"] for m in session.agent.messages].count("exit") == 1
-    tasks = [m["extra"] for m in session.agent.messages if m.get("extra", {}).get("context_category") == "task"]
+    assert [m["role"] for m in session.messages].count("exit") == 1
+    tasks = [m["extra"] for m in session.messages if m.get("extra", {}).get("context_category") == "task"]
     assert [t["task_text"] for t in tasks] == ["Create the order file.", "Keep working on the order file."]
     assert all("completion" in t for t in tasks)
     assert session.evidence.count == 4
@@ -113,7 +126,7 @@ def test_restores_empty_and_interrupted_sessions_without_replaying_commands(tmp_
     original = Session(root, config)
     assert Session.restore(original.directory, config).view()["status"] == "ready"
 
-    original.status = "running"
+    original._restored_status = "running"
     original.save_metadata()
     original.emit("user", text="Create the first file.")
     uncertain = ToolAction("touch never-replay")
@@ -138,8 +151,122 @@ def test_restores_empty_and_interrupted_sessions_without_replaying_commands(tmp_
     assert _wait_for(restored, "status", "ready")["calls"] == 1
     assert not (root / "never-replay").exists()
     assert any("The interrupted user request was: Create the first file." in (m.get("content") or "")
-               for m in restored.agent.messages)
+               for m in restored.messages)
     assert [event["kind"] for event in Session.restore(original.directory, config).events].count("finish") == 1
+
+
+@pytest.mark.parametrize(("replacement", "changed_field"), [(False, "branch"), (True, "directory")])
+def test_resume_reports_workspace_drift_before_requesting_a_command(
+    tmp_path: Path, replacement: bool, changed_field: str,
+) -> None:
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "policy.txt").write_text("same content\n")
+    subprocess.run(["git", "init", "-q", "-b", "initial"], cwd=root, check=True)
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "initial"],
+        cwd=root, check=True,
+    )
+    config = get_config_from_spec(builtin_config_dir / "mini.yaml")
+    config["workbench"] = {"storage_dir": tmp_path / "runs"}
+    config["model"].update(
+        model_class="minisweagent.models.test_models.DeterministicToolcallModel",
+        model_name="test", outputs=[_action("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT", "finish")],
+    )
+    original = Session(root, config)
+    (original.directory / "verification.json").write_text(json.dumps({
+        "status": "passed", "version": original.workspace.version(),
+    }))
+    original.save_trajectory()
+    if replacement:
+        root.rename(tmp_path / "old-project")
+        root.mkdir()
+        (root / "policy.txt").write_text("same content\n")
+        subprocess.run(["git", "init", "-q", "-b", "initial"], cwd=root, check=True)
+    else:
+        subprocess.run(["git", "checkout", "-qb", "other"], cwd=root, check=True)
+
+    restored = Session.restore(original.directory, config)
+    restored.start("Review the policy.")
+    approval = _wait_for(restored, "pending")["pending"]
+    drift, = [e for e in restored.events if e["kind"] == "workspace_drift"]
+    assert changed_field in drift["fields"]
+    assert next(i for i, e in enumerate(restored.events) if e is drift) < next(
+        i for i, e in enumerate(restored.events) if e["kind"] == "command_pending"
+    )
+    assert any("Workspace drift detected" in (m.get("content") or "") for m in restored.messages)
+    assert restored.current_verification()["status"] == "stale"
+    restored.decide(approval["id"], True)
+    _wait_for(restored, "status", "ready")
+    assert Session.restore(original.directory, config).saved_workspace_identity != original.saved_workspace_identity
+
+
+def test_resume_rebuilds_incompatible_checkpoint_only_from_compatible_trajectory(tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    root.mkdir()
+    config = get_config_from_spec(builtin_config_dir / "mini.yaml")
+    config["workbench"] = {"storage_dir": tmp_path / "runs"}
+    config["model"].update(
+        model_class="minisweagent.models.test_models.DeterministicToolcallModel",
+        model_name="test", outputs=[_action("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT", "finish")],
+    )
+    original = Session(root, config)
+    original.emit("user", text="Keep working.")
+    original.save_trajectory()
+    checkpoint = original.directory / "session.json"
+    original_metadata = json.loads(checkpoint.read_text())
+    checkpoint.write_text(json.dumps({k: v for k, v in original_metadata.items() if k != "schema_version"}))
+    assert Session.restore(original.directory, config).root == root
+    checkpoint.write_text(json.dumps(original_metadata | {"schema_version": 999, "workspace": str(tmp_path)}))
+
+    restored = Session.restore(original.directory, config)
+    assert restored.root == root and restored.status == "interrupted"
+    assert "unsupported schema" in restored.resume_details()["warnings"][0]
+    restored.save_metadata()
+    restored = Session.restore(original.directory, config)
+    assert "unsupported schema" in restored.resume_details()["warnings"][0]
+    restored.start("Review the restored work.")
+    approval = _wait_for(restored, "pending")["pending"]
+    assert any(e["kind"] == "restore_fallback" for e in restored.events)
+    restored.decide(approval["id"], True)
+    _wait_for(restored, "status", "ready")
+    assert json.loads(checkpoint.read_text())["schema_version"] == original_metadata["schema_version"]
+
+    checkpoint.write_text(json.dumps(original_metadata | {"schema_version": 999}))
+    (original.directory / "trajectory.json").unlink()
+    with pytest.raises(ValueError, match="No compatible trajectory"):
+        Session.restore(original.directory, config)
+
+
+def test_resume_reports_the_side_effect_of_failed_command_without_replaying(tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    root.mkdir()
+    config = get_config_from_spec(builtin_config_dir / "mini.yaml")
+    config["workbench"] = {"storage_dir": tmp_path / "runs"}
+    config["model"].update(
+        model_class="minisweagent.models.test_models.DeterministicToolcallModel",
+        model_name="test", outputs=[_action("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT", "finish")],
+    )
+    original = Session(root, config)
+    original.emit("user", text="Write the effect marker exactly once.")
+    action = ToolAction("printf 'once\\n' >> effect.txt; exit 7")
+    output = original.loop.execute_action({"command": action.label}, action)
+    observed = original.record_output(action, output)
+    assert observed["returncode"] == 7 and "added 'effect.txt'" in observed["output"]
+    assert observed["extra"]["partial_success"]["files"] == [{"path": "effect.txt", "status": "added"}]
+    later = ToolAction("exit 9")
+    assert "partial_success" not in original.loop.execute_action({"command": later.label}, later).get("extra", {})
+    original._restored_status = "running"
+    original.save_metadata()
+    restored = Session.restore(original.directory, config)
+    assert "exit code 7" in restored.resume_details()["warnings"][0]
+    restored.start("Check the saved marker.")
+    approval = _wait_for(restored, "pending")["pending"]
+    assert any("added 'effect.txt'" in (m.get("content") or "") for m in restored.messages)
+    restored.decide(approval["id"], True)
+    _wait_for(restored, "status", "ready")
+    assert (root / "effect.txt").read_text() == "once\n"
 
 
 def test_preflight_and_verification_use_direct_exit_codes(tmp_path: Path) -> None:
@@ -213,9 +340,9 @@ def test_plain_answer_finishes_workbench_but_truncated_reply_does_not(tmp_path: 
     text = "The project has an order module."
     message = {"role": "assistant", "content": text}
     stopped = ModelResponse(choices=[{"message": message, "finish_reason": "stop"}])
-    assert session.agent.model._parse_actions(stopped) == []
+    assert session.loop.model._parse_actions(stopped) == []
     with pytest.raises(Submitted) as result:
-        session.agent.execute_actions(message | {"extra": {"actions": []}})
+        session.loop.finish_answer(message)
     assert result.value.messages[0]["extra"] == {
         "exit_status": "Submitted", "submission": text, "answered": True,
     }
@@ -223,7 +350,7 @@ def test_plain_answer_finishes_workbench_but_truncated_reply_does_not(tmp_path: 
     for reason, content in (("length", text), ("stop", " ")):
         response = ModelResponse(choices=[{"message": message | {"content": content}, "finish_reason": reason}])
         with pytest.raises(FormatError):
-            session.agent.model._parse_actions(response)
+            session.loop.model._parse_actions(response)
 
 
 def test_assistant_markdown_renders_code_and_does_not_execute_raw_html() -> None:
@@ -355,7 +482,7 @@ def test_applies_startup_context_to_restored_session_and_reconsiders_history(tmp
     config["model"]["model_name"] = "openai/test"
     config["workbench"] = {"storage_dir": tmp_path / "runs"}
     low = {
-        "context_window": 16_384, "soft_threshold": 0.15, "hard_threshold": 0.25,
+        "context_window": 16_384, "output_reserve": 4096, "soft_threshold": 0.15, "hard_threshold": 0.25,
         "summary_threshold": 0.35, "recent_groups": 1,
     }
     session = Session(root, config | {"workbench": config["workbench"] | {"context": low}})
@@ -366,10 +493,10 @@ def test_applies_startup_context_to_restored_session_and_reconsiders_history(tmp
         {"role": "assistant", "content": None, "tool_calls": [{"id": "new"}]},
         {"role": "tool", "tool_call_id": "new", "content": "b" * 11_000},
     ]
-    session.agent.messages = history
-    session.agent.save(None)
-    session.agent.model.context.prepare(history, [], list)
-    assert session.agent.model.context.removed == {1, 2}
+    session.append_messages(*history)
+    session.save_trajectory()
+    session.loop.model.context.prepare(history, [], list)
+    assert session.loop.model.context.removed == {1, 2}
 
     restored = Session.restore(session.directory, config)
     settings = restored.view()["context_settings"]
@@ -381,13 +508,13 @@ def test_applies_startup_context_to_restored_session_and_reconsiders_history(tmp
 
     reopened = Session.restore(session.directory, config)
     reopened._initialize()
-    budget = reopened.agent.model.context
+    budget = reopened.loop.model.context
     assert budget.requests == 1
     assert budget.removed == set()
     assert budget.prepare(history, [], list) == history
-    assert budget.requests == 2
+    assert budget.removed == set() and budget.requests == 2
     assert reopened.view()["context_settings"]["effective"]["summary_threshold"] == 0.85
-    assert budget.input_limit == 61_440
+    assert budget.input_limit == 14_336
 
 
 def test_resumed_model_validates_archived_read_file_evidence(tmp_path: Path) -> None:
@@ -400,25 +527,203 @@ def test_resumed_model_validates_archived_read_file_evidence(tmp_path: Path) -> 
     path.write_text("PAGE_SIZE = 20\n")
     session = Session(root, config)
     action = ToolAction("read_file config.py")
-    output = session.agent.execute_action(
+    output = session.loop.execute_action(
         {"tool": "read_file", "arguments": {"path": "config.py"}}, action,
     )
     archived = session.record_output(action, output)
     evidence = archived["extra"]["evidence_id"]
-    session.agent.messages = [
+    session.append_messages(
         {"role": "user", "content": "Check old configuration.", "extra": {"completion": {}, "context_category": "task"}},
         {"role": "assistant", "content": None, "tool_calls": [{"id": "read"}]},
         {"role": "tool", "tool_call_id": "read", "content": archived["output"], "extra": archived["extra"]},
-    ]
-    session.agent.save(None)
+    )
+    session.save_trajectory()
     path.write_text("PAGE_SIZE = 50\n")
     restored = Session.restore(session.directory, config)
     restored._initialize()
-    request = restored.agent.model._prepare_messages_for_api(restored.agent.messages)
-    assert "Use read_file for the current content" in request[-1]["content"]
-    assert request[-1]["tool_call_id"] == "read"
+    request = restored.loop.model._prepare_messages_for_api(list(restored.messages))
+    observation, = [message for message in request if message.get("tool_call_id") == "read"]
+    assert "Use read_file for the current content" in observation["content"]
+    assert request[-3]["content"] == "Check old configuration."
+    assert request[-1] == observation
     assert restored.events[-1]["source_checks"][0]["status"] == "changed"
-    historical = restored.agent.execute_action(
+    historical = restored.loop.execute_action(
         {"tool": "recall_output", "arguments": {"id": evidence}}, ToolAction("recall_output"),
     )["output"]
-    assert "Historical snapshot" in historical and "PAGE_SIZE = 20" in historical
+    assert "Historical snapshot" in historical and "Use read_file" in historical
+    assert "PAGE_SIZE = 20" not in historical
+    assert restored.evidence.recall(evidence)["output"] == "PAGE_SIZE = 20"
+
+
+def test_tool_output_budget_keeps_archives_and_pages_source_reads(tmp_path: Path) -> None:
+    config = get_config_from_spec(builtin_config_dir / "mini.yaml")
+    config["model"]["model_name"] = "openai/test"
+    config["workbench"] = {"storage_dir": tmp_path / "runs", "context": {"tool_output_tokens": 256}}
+    root = tmp_path / "project"
+    root.mkdir()
+    lines = [f"LINE_{i} = " + repr("x" * 60) for i in range(1, 41)]
+    (root / "config.py").write_text("\n".join(lines))
+    session = Session(root, config)
+
+    def read(start: int, end: int) -> dict:
+        action = ToolAction("read_file config.py", tool="read_file")
+        output = session.loop.execute_action({
+            "tool": "read_file", "arguments": {"path": "config.py", "start_line": start, "end_line": end},
+        }, action)
+        return session.record_output(action, output)
+
+    raw = ("setup\n" * 200) + "ERROR: this test failed\n" + ("cleanup\n" * 200)
+    log = session.record_output(ToolAction("pytest"), {"output": raw, "returncode": 1})
+    assert log["returncode"] == 1 and log["extra"]["output_limited"]
+    assert "ERROR: this test failed" in log["output"] and "cleanup" in log["output"]
+    assert ContextBudget.rough(log["output"]) <= 256
+    evidence = log["extra"]["evidence_id"]
+    assert session.evidence.recall(evidence, 201, 201)["output"] == "ERROR: this test failed"
+
+    session.last_goal = "Recover the legacy CSV header contract."
+    matching = session.record_output(ToolAction("diagnostics"), {
+        "output": "setup\n" * 300 + "Legacy CSV header is order_ref.\n" + "cleanup\n" * 300,
+        "returncode": 0,
+    })
+    assert "Archived line 301: Legacy CSV header is order_ref." in matching["output"]
+    assert ContextBudget.rough(matching["output"]) <= 256
+    assert session.evidence.recall(matching["extra"]["evidence_id"], 301, 301)["output"] == (
+        "Legacy CSV header is order_ref."
+    )
+    recall_action = ToolAction("recall_output", tool="recall_output")
+    recall = session.record_output(recall_action, session.loop.execute_action({
+        "tool": "recall_output", "arguments": {"id": evidence, "start_line": 195},
+    }, recall_action))
+    assert recall["extra"]["output_limited"] and recall["output"].startswith(
+        f"Recalled evidence {evidence}, starting at archived line 195."
+    )
+    archived_line = int(re.search(r"Next archived line: (\d+)", recall["output"])[1])
+    assert recall["extra"]["recall_excerpt"].splitlines() == raw.splitlines()[194:archived_line - 1]
+
+    page = read(1, 40)
+    assert page["extra"]["output_limited"] and "SHA-256:" in page["output"]
+    next_line = int(re.search(r"Next file line: (\d+)", page["output"])[1])
+    assert page["output"].splitlines()[3:] == lines[:next_line - 1]
+    assert lines[next_line - 1] in read(next_line, next_line)["output"].splitlines()
+    assert session.evidence.recall(page["extra"]["evidence_id"], 40, 40)["output"] == lines[-1]
+
+    session.config.context.limit_tool_output = False
+    unbounded = session.record_output(ToolAction("pytest"), {"output": raw, "returncode": 1})
+    assert unbounded["output"].endswith(raw) and "output_limited" not in unbounded["extra"]
+
+
+def test_compact_startup_keeps_project_rules_task_and_custom_workflow(tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "AGENTS.md").write_text("Keep the public interface.")
+    task = "Fix the export. Keep all rows."
+    config = get_config_from_spec(builtin_config_dir / "mini.yaml")
+    config["model"]["model_name"] = "openai/test"
+
+    def startup(config: dict, *, compact: bool) -> list[dict]:
+        session = Session(root, config | {"workbench": {
+            "storage_dir": tmp_path / "runs", "context": {"compact_prompt": compact},
+        }})
+        agent = session.loop
+        agent.start_task(task)
+        assert [m["role"] for m in session.messages] == ["system", "user"]
+        return agent.model.prepare_request(session.messages)
+
+    lean, full = startup(config, compact=True), startup(config, compact=False)
+    assert ContextBudget.message_tokens(lean[0]) < ContextBudget.message_tokens(full[0]) / 2
+    assert "verify with targeted tests" in lean[0]["content"]
+    assert lean[1]["content"] == "Project instructions (AGENTS.md):\nKeep the public interface."
+    assert len(lean) == 3 and lean[2]["content"] == task
+    custom = startup(config | {"agent": config["agent"] | {"instance_template": "Run the local CSV checker."}}, compact=True)
+    assert "Run the local CSV checker." in custom[0]["content"]
+
+
+def test_search_evidence_after_reopening_session(tmp_path: Path) -> None:
+    config = get_config_from_spec(builtin_config_dir / "mini.yaml")
+    config["model"]["model_name"] = "openai/test"
+    config["workbench"] = {"storage_dir": tmp_path / "runs"}
+    root = tmp_path / "project"
+    root.mkdir()
+    path = root / "config.py"
+    path.write_text("PAGE_SIZE = 20\n")
+    session = Session(root, config)
+    output = session.workspace.read_file("config.py")
+    source_id = session.evidence.save("read_file config.py", output)
+    source_copy = session.evidence.save("recall_output", session.evidence.recall(source_id))
+    shell_id = session.evidence.save("python diagnostics.py", {
+        "output": "setup\nlegacy page size is configured in config.py\ncleanup", "returncode": 0,
+    })
+    config_log = session.evidence.save("retry diagnostics", {
+        "output": "setup\nRetry policy:\nWait seven seconds before retrying.\ncleanup", "returncode": 0,
+    })
+    session.evidence.save("recall_output", session.evidence.recall(shell_id))
+    other_session = Session(root, config)
+    other_session.evidence.save("private log", {"output": "unrelated archive marker"})
+    restored = Session.restore(session.directory, config)
+    restored._initialize()
+    agent = restored.loop
+
+    def tool_response(name: str, **arguments) -> dict:
+        tool_calls = [{
+            "id": name, "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)},
+        }]
+        message = {"role": "assistant", "tool_calls": tool_calls, "content": None}
+        response = ModelResponse(choices=[{"message": message, "finish_reason": "tool_calls"}])
+        return message | {"extra": {"actions": agent.model._parse_actions(response)}}
+
+    message = tool_response("search_evidence", query="config.py PAGE_SIZE", limit=1)
+    agent.add_messages(message)
+    result, = agent.execute_actions(message)
+    assert f"{source_id} · read_file config.py · archived line 1 · source current · PAGE_SIZE = 20" in (
+        result["extra"]["raw_output"]
+    )
+    assert restored.pending is None
+    path.write_text("PAGE_SIZE = 50\n")
+    request = agent.model._prepare_messages_for_api(list(restored.messages))
+    assert "Archived source needs recheck" in request[-1]["content"]
+    assert "PAGE_SIZE = 20" not in request[-1]["content"]
+    found, = agent.execute_actions(tool_response("search_evidence", query="retry policy", limit=1))
+    assert f"{config_log} · archived line 3 · Wait seven seconds before retrying." in found["extra"]["raw_output"]
+    assert [entry["line"] for entry in found["extra"]["evidence_excerpts"]] == [2, 3]
+    changed, = agent.execute_actions(tool_response("search_evidence", query="config.py"))
+    raw_output = changed["extra"]["raw_output"]
+    assert f"{source_id} · read_file config.py · archived line 1 · source changed" in raw_output
+    assert f"{shell_id} · python diagnostics.py · archived line 2 · historical output" in raw_output
+    assert "PAGE_SIZE = 20" not in raw_output
+    assert raw_output.count("\n") == 2  # Evidence ID header and two original hits.
+    stale_copy = agent.execute_action(
+        {"tool": "recall_output", "arguments": {"id": source_copy}}, ToolAction("recall_output"),
+    )
+    assert "Use read_file" in stale_copy["output"] and "PAGE_SIZE = 20" not in stale_copy["output"]
+    recall_call = tool_response("recall_output", id=shell_id, start_line=2, end_line=2)
+    recalled, = agent.execute_actions(recall_call)
+    assert json.loads(recalled["content"])["output"] == (
+        f"Recalled evidence {shell_id}. Archived lines 2-2 of 3. Next archived line: 3.\n"
+        "legacy page size is configured in config.py"
+    )
+    copy_id = recalled["extra"]["evidence_id"]
+    assert copy_id != shell_id
+    assert restored.events[-1]["recalled"] == shell_id
+    assert restored.evidence.recall(copy_id)["output"] == "legacy page size is configured in config.py"
+    assert copy_id not in agent.model.context.preview(recalled)["content"]
+    legacy = recalled | {
+        "content": json.dumps({"output": f"Evidence {copy_id}\nlegacy page size is configured in config.py"}),
+        "extra": {key: value for key, value in recalled["extra"].items() if key != "archive_lines"},
+    }
+    visible = agent.model._prepare_messages_for_api([recall_call, legacy])[-1]["content"]
+    assert copy_id not in visible and f"Recalled evidence {shell_id}. Starting at archived line 2." in visible
+    assert not restored.evidence.search("unrelated archive marker")
+    missing, = agent.execute_actions(tool_response("search_evidence", query="unrelated archive marker"))
+    assert "No matching evidence in this session." in missing["extra"]["raw_output"]
+
+    report = CliRunner().invoke(report_app, [str(restored.directory)])
+    assert report.exit_code == 0
+    assert {key: json.loads(report.stdout)[key] for key in ("search_calls", "search_hits", "recall_calls")} == {
+        "search_calls": 4, "search_hits": 4, "recall_calls": 2,
+    }
+
+    restored.config.context.search_evidence = False
+    assert "recall_output" in {tool["function"]["name"] for tool in agent.model.tools}
+    with pytest.raises(FormatError) as error:
+        tool_response("search_evidence", query="config.py")
+    assert "Unknown tool 'search_evidence'" in error.value.messages[0]["content"]

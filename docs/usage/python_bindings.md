@@ -1,30 +1,20 @@
 # Python bindings
 
-!!! abstract "Overview"
-
-    This page shows the most basic example of how to use mini-SWE-agent as a Python library.
-    For more advanced usage, subclassing, and mix & match of components, see [subclassing and more](../advanced/cookbook.md).
-
-## Hello world
+Use the same `Session` class as the terminal and Web interfaces.
 
 ```python
-import logging
+from pathlib import Path
 
-from minisweagent.agents.default import DefaultAgent
-from minisweagent.models import get_model
-from minisweagent.environments.local import LocalEnvironment
+from minisweagent.run.utilities.workbench_session import Session, get_workbench_config
 
-logging.basicConfig(level=logging.DEBUG)
-task = "Write a hello world program"
-model_name = "anthropic/claude-sonnet-4-5-20250929"
-
-agent = DefaultAgent(
-    get_model(input_model_name=model_name),
-    LocalEnvironment(),
-)
-
-# Run the agent
-agent.run(task)
+config = get_workbench_config(["workbench.tools.read_only=true"])
+session = Session(Path.cwd(), config)
+try:
+    session.start("Identify the test entry points.")
+    session.worker.join()
+    print(session.view())
+finally:
+    session.cleanup()
 ```
 
-{% include-markdown "../_footer.md" %}
+See the [runtime guide](../advanced/control_flow.md) for the responsibilities of each class.

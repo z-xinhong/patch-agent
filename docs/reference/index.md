@@ -7,7 +7,7 @@ This section provides detailed documentation for all classes and modules in mini
 
 ## Sections
 
-- **[Agents](agents/default.md)** - Agent implementations and control flow
+- **[Runtime](../advanced/control_flow.md)** - Session, task and Agent loop
 - **[Models](models/overview.md)** - Language model interfaces
 - **[Environments](environments/local.md)** - Command execution environments
 - **[Run Scripts](run/mini.md)** - Entry points and CLI interfaces

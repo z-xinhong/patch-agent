@@ -1,0 +1,30 @@
+# Merge with your model settings using -c sandbox.
+workbench:
+  backend: docker
+  docker_image: python:3.12-slim
+  max_workers: 2
+  network:
+    mode: allowlist
+    allowed_domains:
+      - pypi.org
+      - files.pythonhosted.org
+      - registry.npmjs.org
+      - docs.python.org
+    allowed_ports: [443]
+  resources:
+    cpus: 2
+    memory_mb: 2048
+    pids: 256
+  runtime:
+    cpu_budget: 4
+    memory_budget_mb: 4096
+    pool_size: 1
+    pool_ttl_seconds: 120
+    queue_timeout_seconds: 600
+    model_rpm: 0
+    recovery_limit: 2
+    auto_resume: false
+    checkpoint_limit: 8
+    checkpoint_actions: true
+  tools:
+    approval: ask

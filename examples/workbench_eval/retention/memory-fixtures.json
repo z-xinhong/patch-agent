@@ -1,0 +1,62 @@
+[
+  {
+    "category": "fact",
+    "file": "retry.txt",
+    "expected": "Retry delay is seven seconds."
+  },
+  {
+    "category": "fact",
+    "file": "regions.txt",
+    "expected": "The active region is west."
+  },
+  {
+    "category": "fact",
+    "file": "quota.txt",
+    "expected": "Quota is seventeen units."
+  },
+  {
+    "category": "fact",
+    "file": "ports.txt",
+    "expected": "The local port is 8123."
+  },
+  {
+    "category": "edit",
+    "file": "columns.txt",
+    "expected": "Preserve the event_id field."
+  },
+  {
+    "category": "edit",
+    "file": "layout.txt",
+    "expected": "The first row is the pinned heading."
+  },
+  {
+    "category": "edit",
+    "file": "formats.txt",
+    "expected": "The interval end is inclusive."
+  },
+  {
+    "category": "edit",
+    "file": "labels.txt",
+    "expected": "An absent zone uses EDGE."
+  },
+  {
+    "category": "history",
+    "file": "routing.txt",
+    "expected": "The fallback route is local."
+  },
+  {
+    "category": "history",
+    "file": "encoding.txt",
+    "expected": "The label separator is a colon."
+  },
+  {
+    "category": "history",
+    "file": "timeouts.txt",
+    "expected": "The ceiling is forty seconds."
+  },
+  {
+    "category": "history",
+    "file": "version.txt",
+    "expected": "The policy revision is gamma."
+  }
+]

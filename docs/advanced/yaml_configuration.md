@@ -27,7 +27,7 @@ We use the following top-level keys:
 ## Agent configuration
 
 Different agent classes might have slightly different configuration options.
-You can find the full list of options in the [API reference](../reference/agents/default.md).
+You can find the full list of options in the [runtime reference](control_flow.md#minisweagent.run.utilities.workbench_loop.AgentConfig).
 
 To use a different agent class, you can set the `agent_class` key to the name of the agent class you want to use
 or even to an import path (to use your own custom agent class even if it is not yet part of the mini-SWE-agent package).
@@ -95,17 +95,6 @@ You can customize this behavior by setting the `action_regex` field to support d
 !!! warning "Important"
 
     If you set a custom action_regex (e.g. `<action>(.*?)</action>`), you must use the same output format across all prompt templates (system_template, instance_template, format_error_template, etc.), ensuring the LLM wraps commands accordingly. See the example below for a complete configuration.
-
-
-??? example "Using XML format instead of markdown"
-
-    This example uses the same structure as the default mini.yaml config, but with `<action>` tags instead of markdown code blocks:
-
-    ```yaml
-    --8<-- "src/minisweagent/config/benchmarks/swebench_xml.yaml"
-    ```
-
-    You can also directly load this config by specifying `--config swebench_xml`.
 
 
 ??? example "Default markdown format"

@@ -61,7 +61,7 @@
         <form id="composer" class="composer">
           <label for="message" class="sr-only">输入需求</label>
           <textarea id="message" rows="2" placeholder="描述任务，或追加一个需求…" required disabled></textarea>
-          <div class="composer-footer"><span>Ctrl + Enter 发送</span><button class="primary" id="send" type="submit" disabled>发送</button><button class="danger" id="stop-turn" type="button" hidden>停止本轮</button></div>
+          <div class="composer-footer"><label>优先级 <select id="priority"><option value="0">普通</option><option value="5">高</option><option value="-5">低</option></select></label><button class="primary" id="send" type="submit" disabled>发送</button><button class="danger" id="stop-turn" type="button" hidden>停止本轮</button></div>
         </form>
       </div>
     </section>
@@ -82,6 +82,7 @@
       <section class="context-settings" id="context-settings" aria-label="会话上下文预算" hidden>
         <p id="effective-budget"></p>
         <p id="effective-thresholds"></p>
+        <button type="button" class="quiet" id="manage-memory">管理长期记忆</button>
         <div class="context-startup" id="context-startup" hidden>
           <p id="startup-budget"></p>
           <button type="button" class="quiet" id="apply-context">应用当前启动配置</button>
@@ -89,8 +90,11 @@
         <p id="context-feedback" role="status" hidden></p>
       </section>
       <div class="panel-body" id="context" hidden><p class="empty">模型请求的预算和实际用量会显示在这里。</p></div>
+      <div id="resources"></div>
+      <div id="scheduling"></div>
       <div class="session-meta"><span id="model">未选择模型</span><span id="calls">0 次调用</span></div>
     </aside>
   </main>
+  <dialog id="memory-dialog"><form method="dialog"><button class="quiet">关闭</button></form><h2>长期记忆</h2><p>删除后可在 24 小时内撤销。彻底删除不可撤销。</p><div id="memory-items"></div></dialog>
 </body>
 </html>

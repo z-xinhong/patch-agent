@@ -1,0 +1,10 @@
+id: context-02
+history:
+  tier: low
+  seed_messages: 4
+memory_notes: 2
+request: long
+focus: multiline_request_preserved
+expected_full_variant:
+- single_output_limited
+- no_global_compaction

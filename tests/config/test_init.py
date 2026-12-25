@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 import pytest
+from pydantic import ValidationError
 
 from minisweagent.config import (
     _key_value_spec_to_nested_dict,
@@ -12,6 +13,7 @@ from minisweagent.config import (
     get_config_from_spec,
     get_config_path,
 )
+from minisweagent.run.utilities.workbench_loop import AgentConfig
 
 
 class TestKeyValueSpecToNestedDict:
@@ -137,3 +139,10 @@ _ALL_BUILTIN_CONFIGS = list(builtin_config_dir.rglob("*.yaml"))
 def test_all_builtin_configs_findable_by_name(yaml_file):
     """All builtin YAML configs should be findable by their stem name."""
     assert get_config_path(yaml_file.stem) == yaml_file
+
+
+
+def test_agent_config_requires_templates():
+    with pytest.raises(ValidationError, match="validation error") as exc:
+        AgentConfig()
+    assert {error["loc"] for error in exc.value.errors()} == {("system_template",), ("instance_template",)}

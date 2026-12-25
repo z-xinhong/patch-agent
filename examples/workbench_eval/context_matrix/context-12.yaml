@@ -1,0 +1,11 @@
+id: context-12
+history:
+  tier: high
+  seed_messages: 24
+memory_notes: 10
+request: long
+focus: combined_pressure
+expected_full_variant:
+- older_tool_group_removed
+- summary_saved
+- summary_cites_compatibility_evidence

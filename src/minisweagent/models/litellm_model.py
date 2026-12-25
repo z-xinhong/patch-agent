@@ -85,10 +85,12 @@ class LitellmModel:
         return set_cache_control(prepared, mode=self.config.set_cache_control)
 
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
-        prepared = self._prepare_messages_for_api(messages)
+        return self.query_prepared(self._prepare_messages_for_api(messages), **kwargs)
+
+    def query_prepared(self, messages: list[dict], **kwargs) -> dict:
         for attempt in self._retry():
             with attempt:
-                response = self._query(prepared, **kwargs)
+                response = self._query(messages, **kwargs)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         # Note: all model.query() implementations must persist the response and cost on FormatError.

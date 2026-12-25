@@ -1,0 +1,10 @@
+id: context-03
+history:
+  tier: low
+  seed_messages: 4
+memory_notes: 10
+request: short
+focus: similar_notes_disambiguated
+expected_full_variant:
+- single_output_limited
+- no_global_compaction

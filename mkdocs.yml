@@ -65,8 +65,7 @@ nav:
     - "Command line usage":
       - "<code>mini</code>": usage/mini.md
       - "Config": usage/config.md
-      - "SWE-bench": usage/swebench.md
-      - "ProgramBench": usage/programbench.md
+      - "Patch Agent evaluation": advanced/patch-agent-evaluation.md
       - "Inspector": usage/inspector.md
       - "Output files": usage/output_files.md
     - "Language models":
@@ -86,9 +85,6 @@ nav:
     - "Contributing": contributing.md
   - API Reference:
     - "reference/index.md"
-    - Agents:
-      - "DefaultAgent": "reference/agents/default.md"
-      - "InteractiveAgent": "reference/agents/interactive.md"
     - Models:
       - "Overview": "reference/models/overview.md"
       - "LitellmModel": "reference/models/litellm.md"
@@ -109,14 +105,10 @@ nav:
       - "ContreeEnvironment": "reference/environments/contree.md"
       - "SwerexModalEnvironment": "reference/environments/swerex_modal.md"
     - Run Scripts:
-      - "Hello World": "reference/run/hello_world.md"
       - "mini": "reference/run/mini.md"
       - "mini-extra": "reference/run/mini_extra.md"
       - "Config": "reference/run/config.md"
       - "Inspector": "reference/run/inspector.md"
-      - "SWE-bench (batch)": "reference/run/swebench.md"
-      - "SWE-bench (single)": "reference/run/swebench_single.md"
-      - "ProgramBench": "reference/run/programbench.md"
   - Blog: https://www.swebench.com/blog.html
   - Leaderboard: https://swebench.com
 plugins:

@@ -1,0 +1,11 @@
+model:
+  model_class: litellm
+  model_name: openai/deepseek-flash
+  cost_tracking: ignore_errors
+  model_kwargs:
+    api_base: https://api.deepseek.com
+    extra_body:
+      thinking:
+        type: disabled
+agent:
+  step_limit: 8

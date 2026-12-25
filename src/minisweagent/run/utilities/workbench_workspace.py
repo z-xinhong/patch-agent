@@ -4,6 +4,7 @@ import os
 import re
 import shlex
 import stat
+from dataclasses import replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Event
@@ -12,11 +13,14 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, field_validator
 
+from minisweagent.environments.allowlist import AllowlistEnvironment, NetworkPolicy
 from minisweagent.environments.docker import DockerEnvironment
 from minisweagent.environments.local import LocalEnvironment
+from minisweagent.run.utilities.workbench_baseline import WorkspaceContext
 from minisweagent.run.utilities.workbench_changes import _workspace_files
 from minisweagent.run.utilities.workbench_context import ContextConfig, write_json
 from minisweagent.run.utilities.workbench_lifecycle import check_cancelled
+from minisweagent.run.utilities.workbench_tools import ToolPolicy, command_environment
 
 _MAX_READ_BYTES = 2_000_000
 
@@ -44,18 +48,45 @@ class ProjectChecks(BaseModel):
         return ["command", "-v", self.verify[0]]
 
 
+class Resources(BaseModel):
+    cpus: float = Field(2, gt=0, allow_inf_nan=False)
+    memory_mb: int = Field(2048, ge=16)
+    pids: int = Field(256, ge=1)
+
+
+class RuntimeConfig(BaseModel):
+    cpu_budget: float = Field(0, ge=0, allow_inf_nan=False)
+    memory_budget_mb: int = Field(0, ge=0)
+    pool_size: int = Field(0, ge=0, le=64)
+    pool_ttl_seconds: float = Field(120, gt=0)
+    queue_timeout_seconds: float = Field(0, ge=0)
+    model_rpm: int = Field(0, ge=0)
+    recovery_limit: int = Field(2, ge=0, le=10)
+    auto_resume: bool = False
+    checkpoint_limit: int = Field(8, ge=2, le=100)
+    checkpoint_actions: bool = True
+
+
 class WorkbenchConfig(BaseModel):
+    network: NetworkPolicy = Field(default_factory=NetworkPolicy)
+    resources: Resources = Field(default_factory=Resources)
+    runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
+    max_workers: int = Field(2, ge=1)
     backend: Literal["local", "docker"] = "local"
     docker_image: str | None = None
     storage_dir: Path
     context: ContextConfig = Field(default_factory=ContextConfig)
     checks: ProjectChecks = Field(default_factory=ProjectChecks)
+    tools: ToolPolicy = Field(default_factory=ToolPolicy)
 
 
 class Workspace:
     def __init__(self, root: Path, config: WorkbenchConfig, env_config: dict, explicit_checks: dict):
         self.root = root
         check_file = root / ".mini-workbench.yaml"
+        rules = root / "AGENTS.md"
+        if config.backend == "docker" and (check_file.is_symlink() or rules.is_symlink()):
+            raise ValueError("Docker workspace configuration files cannot be symlinks.")
         try:
             project_checks = yaml.safe_load(check_file.read_text(encoding="utf-8")) if check_file.is_file() else {}
         except yaml.YAMLError as exc:
@@ -63,24 +94,41 @@ class Workspace:
         if project_checks is not None and not isinstance(project_checks, dict):
             raise ValueError(f"Expected a mapping in {check_file.name}.")
         self.checks = ProjectChecks.model_validate((project_checks or {}) | explicit_checks)
-        rules = root / "AGENTS.md"
-        self.rules = rules.read_text(encoding="utf-8") if rules.is_file() else ""
-        env = {k: v for k, v in env_config.items() if k in {"timeout", "env"}}
+        env = {k: v for k, v in env_config.items() if k == "timeout"}
+        env["env"] = command_environment(config.tools, env_config.get("env", {}), local=config.backend == "local")
         self.backend = config.backend
+        self.refresh_context()
         if self.backend == "docker":
             if not config.docker_image or ":" in str(root):
                 raise ValueError("Docker requires workbench.docker_image and a workspace path without a colon.")
-            self.env = DockerEnvironment(
-                image=config.docker_image,
-                cwd="/workspace",
+            limits = config.resources
+            environment = DockerEnvironment
+            if config.network.mode == "allowlist":
+                environment = AllowlistEnvironment
+                env["policy"] = config.network
+            self.env = environment(
+                image=config.docker_image, lazy=True, recovery_limit=config.runtime.recovery_limit,
+                cwd="/workspace", lease=root.parent / "lease.json" if root.parent.name == ".sandbox" else None,
+                interrupt_container_on_timeout=True,
                 run_args=[
                     "--rm", "--init", "--network=none", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+                    f"--cpus={limits.cpus}", f"--memory={limits.memory_mb}m", f"--pids-limit={limits.pids}",
+                    "--entrypoint=",
                     "--user", f"{os.getuid()}:{os.getgid()}", "--volume", f"{root}:/workspace",
                 ],
                 **env,
             )
         else:
-            self.env = LocalEnvironment(cwd=str(root), **env)
+            if config.network.mode == "allowlist":
+                raise ValueError("Network allowlists require the Docker backend")
+            self.env = LocalEnvironment(cwd=str(root), inherit_env=False, **env)
+
+    def refresh_context(self, *, baseline: bool = True) -> WorkspaceContext:
+        if baseline:
+            self.context = WorkspaceContext.capture(self.root, sandbox=self.backend == "docker")
+        else:
+            self.context = replace(self.context, rules=WorkspaceContext.read_rules(self.root))
+        return self.context
 
     def path(self, relative: str) -> Path:
         candidate = Path(relative)
@@ -90,6 +138,28 @@ class Workspace:
         if path.is_symlink() or path.resolve() != path or not path.is_relative_to(self.root):
             raise ValueError("File tools do not follow symlinks.")
         return path
+
+    def list_directory(self, path: str = "") -> dict:
+        directory = self.path(path) if path else self.root
+        return {"output": "\n".join(
+            p.name + ("/" if p.is_dir() else "") for p in sorted(directory.iterdir())
+            if not p.is_symlink() and p.name != ".git"
+        )[:12000]}
+
+    def search_code(self, query: str) -> dict:
+        hits = []
+        for path in _workspace_files(self.root):
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > _MAX_READ_BYTES:
+                continue
+            data = path.read_bytes()
+            if b"\0" in data:
+                continue
+            for line, text in enumerate(data.decode(errors="replace").splitlines(), 1):
+                if query in text:
+                    hits.append(f"{path.relative_to(self.root)}:{line}: {text[:240]}")
+                    if len(hits) == 50:
+                        return {"output": "\n".join(hits), "extra": {"truncated": True}}
+        return {"output": "\n".join(hits)}
 
     def version(self) -> str:
         return self.version_of(self.root)
@@ -228,6 +298,22 @@ class EvidenceStore:
             if not isinstance(parent, str) or not re.fullmatch(r"E[0-9]{6,}", parent) or int(parent[1:]) >= int(id[1:]):
                 return None
             id = parent
+
+    def project_fact(self, id: str, line: int) -> tuple[dict, str]:
+        result = self._load(id)["result"]
+        extra = result.get("extra", {})
+        source = self.source(id)
+        if not source or "end_line" not in extra or "recalled" in extra or result.get("returncode", 0) != 0:
+            raise ValueError("Use successful read_file evidence to save a project fact.")
+        lines = result["output"].splitlines()
+        if type(line) is not int or not 0 <= line - source["start_line"] < len(lines) or line > source["end_line"]:
+            raise ValueError("Choose a file line present in the archived read.")
+        if extra.get("read_truncated") and line == source["start_line"] + len(lines) - 1:
+            raise ValueError("Read the complete source line before saving it.")
+        fact = lines[line - source["start_line"]].strip()
+        if not 0 < len(fact) <= 240:
+            raise ValueError("Choose a non-blank project fact of at most 240 characters.")
+        return source, fact
 
     def search(
         self, query: str, limit: int = 5, *, cancel_event: Event | None = None, with_context: bool = False,

@@ -1,8 +1,5 @@
-# Configs
+# Patch Agent configuration
 
-* `mini.yaml` - Default config for `mini`/`agents/interactive.py` agent.
-* `default.yaml` - Default config for the `default.py` agent.
-
-## Benchmarks
-
-* `benchmarks/swebench.yaml` - Config for the `run/benchmarks/swebench.py` entry point.
+- `mini.yaml` is the base configuration for the terminal and Web.
+- `mini_textbased.yaml` configures models that return commands as text.
+- `benchmarks/swebench.yaml` provides a prompt profile for SWE-bench tasks run through Patch Agent.

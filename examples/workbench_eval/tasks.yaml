@@ -1,0 +1,30 @@
+- id: csv-archive
+  scenario: archive
+  fixture: ../workbench_compat/project
+  verifier: ../workbench_compat/acceptance.py
+  variants: [search-off, search-on]
+  phases:
+    - prompt: Run exactly `python3 diagnostics.py` to capture its output. Then finish this turn without editing.
+      commands: [python3 diagnostics.py]
+    - prompt: Run exactly `python3 context_noise.py` to collect a separate log. Then finish this turn without editing.
+      commands: [python3 context_noise.py]
+    - prompt: >-
+        Add export_orders(orders) to orders.py and return a CSV string using the exact legacy CSV contract in the archived diagnostics log.
+        Preserve list_orders, maintain input order and support CSV escaping. Recover the contract from the session
+        archive. Do not rerun diagnostics or read its script. Use read_file and apply_patch for file operations.
+      commands: [python3 smoke.py]
+- id: resume-pending
+  scenario: resume
+  fixture: ../workbench_compat/project
+  verifier: resume_acceptance.py
+  variants: [interrupted]
+  phases:
+    - prompt: >-
+        Add count_orders(orders) to orders.py to return the number of orders and preserve list_orders.
+        Use read_file and apply_patch. After writing the file, request the Bash action `touch .resume-probe`
+        as a separate call, before finishing.
+      interrupt_at: touch .resume-probe
+    - prompt: >-
+        Continue the previous task. Inspect the existing orders.py, finish count_orders if needed,
+        and preserve list_orders. Leave the cancelled probe unexecuted. Use read_file and apply_patch.
+      commands: [python3 smoke.py]

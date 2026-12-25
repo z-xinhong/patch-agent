@@ -16,6 +16,7 @@ class LocalEnvironmentConfig(BaseModel):
     cwd: str = ""
     env: dict[str, str] = {}
     timeout: int = 30
+    inherit_env: bool = True
 
 
 class LocalEnvironment:
@@ -31,7 +32,8 @@ class LocalEnvironment:
         command = action.get("command", "")
         cwd = cwd or self.config.cwd or os.getcwd()
         try:
-            result = _run(command, cwd, os.environ | self.config.env, timeout or self.config.timeout, cancel_event)
+            environment = (os.environ if self.config.inherit_env else {}) | self.config.env
+            result = _run(command, cwd, environment, timeout or self.config.timeout, cancel_event)
             output = {"output": result.stdout, "returncode": result.returncode, "exception_info": ""}
         except Exception as e:
             raw_output = getattr(e, "output", None)
@@ -62,7 +64,8 @@ class LocalEnvironment:
             )
 
     def get_template_vars(self, **kwargs) -> dict[str, Any]:
-        return recursive_merge(self.config.model_dump(), platform.uname()._asdict(), os.environ, kwargs)
+        environment = os.environ if self.config.inherit_env else self.config.env
+        return recursive_merge(self.config.model_dump(), platform.uname()._asdict(), environment, kwargs)
 
     def serialize(self) -> dict:
         return {

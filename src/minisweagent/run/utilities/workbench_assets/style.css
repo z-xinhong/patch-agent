@@ -181,3 +181,21 @@ details pre { background: #0b1118; border-top: 1px solid var(--border); padding:
 .markdown blockquote { margin-inline: 0; padding-inline-start: .8rem; border-inline-start: 2px solid var(--border); color: var(--muted); }
 .markdown table { display: block; overflow-x: auto; border-collapse: collapse; }
 .markdown td, .markdown th { padding: .4rem .7rem; border: 1px solid var(--border); text-align: start; }
+
+.sandbox-review { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.sandbox-review p { flex-basis: 100%; margin: 0; font-size: 13px; }
+
+.session-state[data-state="queued"] { color: #ffce8d; border-color: #6f5536; }
+#scheduling { padding: .45rem .9rem; font-size: .8rem; color: var(--muted); }
+#scheduling:empty { display: none; }
+
+#resources { color: var(--muted); padding: .35rem .9rem 0; font-size: .8rem; }
+#resources:empty { display: none; }
+.sandbox-review label { display: grid; gap: .3rem; overflow-wrap: anywhere; min-width: 0; }
+.sandbox-review select, #priority { color: inherit; background: var(--panel); max-width: 100%; padding: .3rem; border: 1px solid var(--border); border-radius: .4rem; }
+
+#memory-dialog { width: min(640px, 92vw); max-height: 80vh; color: inherit; background: #111a25; border: 1px solid var(--border); border-radius: 12px; }
+#memory-dialog::backdrop { background: #0009; }
+#memory-dialog form { float: right; }
+#memory-items article { padding: .8rem 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+#memory-items button { margin: .4rem .6rem 0 0; }

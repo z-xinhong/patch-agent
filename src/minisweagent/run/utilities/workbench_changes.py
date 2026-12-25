@@ -15,7 +15,7 @@ _IGNORED_DIRS = {".git", ".venv", ".idea", ".mypy_cache", ".pytest_cache", ".ruf
 def workspace_identity(root: Path) -> dict:
     stat = root.stat()
     identity = {"directory": [stat.st_dev, stat.st_ino]}
-    if not (git := which("git")):
+    if root.parent.name == ".sandbox" or not (git := which("git")):
         return identity
 
     def git_value(*args: str) -> str | None:
@@ -38,10 +38,10 @@ class WorkspaceSnapshot:
     limited: bool = False
 
     @classmethod
-    def capture(cls, root: Path, *, contents: bool = True) -> "WorkspaceSnapshot":
+    def capture(cls, root: Path, *, contents: bool = True, paths: list[Path] | None = None) -> "WorkspaceSnapshot":
         snapshot = cls({})
         total = 0
-        for path in _workspace_files(root):
+        for path in _workspace_files(root) if paths is None else paths:
             if len(snapshot.files) == _MAX_FILES:
                 snapshot.limited = True
                 break
@@ -73,7 +73,7 @@ class WorkspaceSnapshot:
         changes = []
         for path in sorted(self.files.keys() | current.files.keys()):
             before, after = self.files.get(path), current.files.get(path)
-            if before == after:
+            if before is not None and after is not None and before[0] == after[0]:
                 continue
             diff = None
             if (before is None or before[1] is not None) and (after is None or after[1] is not None):
@@ -100,7 +100,7 @@ class WorkspaceSnapshot:
 
 
 def _workspace_files(root: Path) -> Iterator[Path]:
-    if git := which("git"):
+    if root.parent.name != ".sandbox" and (git := which("git")):
         result = run(
             [git, "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
             cwd=root,

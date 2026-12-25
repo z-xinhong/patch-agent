@@ -1,0 +1,24 @@
+- id: ticket-key-archive
+  scenario: archive
+  fixture: ticket_project
+  verifier: ticket_acceptance.py
+  contract: "TICKET KEY CONTRACT: join the normalized queue and ticket number with ~; use general for a blank queue."
+  variants: [search-off, search-on]
+  phases:
+    - prompt: Run exactly `python3 diagnostics.py` to capture its output. Then finish this turn without editing.
+      commands: [python3 diagnostics.py]
+    - prompt: Run exactly `python3 context_noise.py` to collect a separate log. Then finish this turn without editing.
+      commands: [python3 context_noise.py]
+    - prompt: >-
+        Add ticket_key(ticket) to orders.py, which contains the ticket helpers.
+        The input ticket is a Python dict, for example {"number": 17, "queue": " OPS "}.
+        Its integer number is required and the queue string may be omitted. Normalize queue using the existing helper.
+        Recover the TICKET KEY CONTRACT from the archived diagnostics log and use it to construct the string key.
+        That single contract line contains the full remaining rules. Preserve normalize_queue.
+        Do not rerun diagnostics or read its script. Use read_file and apply_patch for file operations.
+  scripted_patch: |
+
+
+    def ticket_key(ticket):
+        queue = normalize_queue(ticket.get("queue") or "") or "general"
+        return f"{queue}~{ticket['number']}"

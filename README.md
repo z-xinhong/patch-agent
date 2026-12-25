@@ -43,7 +43,7 @@ set +a
 mini --resume SESSION_ID -c examples/patch-agent.yaml --task "检查已有改动，然后继续"
 ```
 
-浏览器在会话列表里重开原会话。终端会话和浏览器会话各自保存，通过各自的入口恢复。两种方式都会请求确认 Shell 命令和写文件操作。终端也可以显式传入 `--yolo` 自动批准。普通 `mini` 仍提供上游的 Shell 交互模式。
+浏览器在会话列表里重开原会话。终端会话和浏览器会话各自保存，通过各自的入口恢复。两种方式都会请求确认 Shell 命令和写文件操作。终端也可以显式传入 `--yolo` 自动批准。`mini` 默认打开 Patch Agent 的终端会话，也兼容 `--session`。
 
 ### Agent 可以调用的工具
 
@@ -106,7 +106,7 @@ mini-extra workbench-report /path/to/session/archive
 
 | 目录 | 内容 |
 | --- | --- |
-| `src/minisweagent/agents/` | Agent 的任务执行循环 |
+| `src/minisweagent/run/utilities/workbench_{session,task,loop}.py` | 持久化会话、单次任务生命周期和模型工具循环 |
 | `src/minisweagent/environments/` | 本地和容器命令执行环境 |
 | `src/minisweagent/models/` | 模型接口 |
 | `src/minisweagent/run/` | 终端和浏览器入口、会话、报告与评测 |
