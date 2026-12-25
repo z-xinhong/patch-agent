@@ -1,0 +1,3309 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://mini-swe-agent.com/latest/advanced/patch-agent-evaluation/">
+      
+      
+        <link rel="prev" href="../../usage/config/">
+      
+      
+        <link rel="next" href="../../usage/inspector/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/mini_square.svg">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Patch Agent evaluation - mini-SWE-agent documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+  
+  
+  
+  
+  <style>:root{--md-annotation-icon:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M22%2012a10%2010%200%200%201-10%2010A10%2010%200%200%201%202%2012%2010%2010%200%200%201%2012%202a10%2010%200%200%201%2010%2010m-12%206%206-6-6-6-1.4%201.4%204.6%204.6-4.6%204.6z%22/%3E%3C/svg%3E');}</style>
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/custom.css">
+    
+      <link rel="stylesheet" href="../../assets/gif-controls.css">
+    
+      <link rel="stylesheet" href="../../assets/mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/image_theme.css">
+    
+      <link rel="stylesheet" href="../../assets/bubbles.css">
+    
+      <link rel="stylesheet" href="../../assets/navigation_cards.css">
+    
+      <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-SG2NC1GDRD"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-SG2NC1GDRD",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-SG2NC1GDRD",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#patch-agent" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden="">
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="mini-SWE-agent documentation" class="md-header__button md-logo" aria-label="mini-SWE-agent documentation" data-md-component="logo">
+      
+  <img src="../../assets/mini_square.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mini-SWE-agent documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Patch Agent evaluation
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="deep-orange" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="deep-orange" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/SWE-agent/mini-SWE-agent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    SWE-agent/mini-SWE-agent
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../.." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="https://www.swebench.com/blog.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Blog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="https://swebench.com" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Leaderboard
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="mini-SWE-agent documentation" class="md-nav__button md-logo" aria-label="mini-SWE-agent documentation" data-md-component="logo">
+      
+  <img src="../../assets/mini_square.svg" alt="logo">
+
+    </a>
+    mini-SWE-agent documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/SWE-agent/mini-SWE-agent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    SWE-agent/mini-SWE-agent
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_3" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_1_3" id="__nav_1_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line usage
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Command line usage
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/mini/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <code>mini</code>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patch Agent evaluation
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patch Agent evaluation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        优先降低修复流程的波动
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        调用预算
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        上下文预算
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四层记忆与运行时上下文
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四层记忆与运行时上下文">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        自动记忆与管理
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12 组输入怎么准备
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        结果怎么记录
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        公开仓库续跑和跨轮记忆
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        恢复场景矩阵
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pico 风格对照结果
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pico 风格对照结果">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        上下文裁剪
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        记忆召回
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        复跑命令
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        主实验改用跨轮补丁题
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        简历指标复测
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="简历指标复测">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#12_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12 组合成长上下文
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6 道跨轮补丁题
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        建议简历表述
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inspector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/output_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_4">
+        
+          
+          <label class="md-nav__link" for="__nav_1_4" id="__nav_1_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Language models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/local_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_5">
+        
+          
+          <label class="md-nav__link" for="__nav_1_5" id="__nav_1_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../global_configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../yaml_configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yaml config files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_6">
+        
+          
+          <label class="md-nav__link" for="__nav_1_6" id="__nav_1_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python bindings &amp; more
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Python bindings &amp; more
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/python_bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Basic Python bindings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../control_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Understanding the agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cookbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subclassing and more
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../environments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v2_migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2 migration guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/litellm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LitellmModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/litellm_response_toolcall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LitellmResponseModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/openrouter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenRouterModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/requesty/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RequestyModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/portkey/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PortkeyModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/portkey_response/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PortkeyResponse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/test_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DeterministicModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/extra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extra Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Utilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environments
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/local/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LocalEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DockerEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/singularity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SingularityEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/swerex_docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SwerexDockerEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/bubblewrap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BubblewrapEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/contree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ContreeEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/swerex_modal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SwerexModalEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4">
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Scripts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Run Scripts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/mini/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mini
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/mini_extra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mini-extra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inspector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://www.swebench.com/blog.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://swebench.com" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leaderboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        优先降低修复流程的波动
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        调用预算
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        上下文预算
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四层记忆与运行时上下文
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四层记忆与运行时上下文">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        自动记忆与管理
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12 组输入怎么准备
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        结果怎么记录
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        公开仓库续跑和跨轮记忆
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        恢复场景矩阵
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pico 风格对照结果
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pico 风格对照结果">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        上下文裁剪
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        记忆召回
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        复跑命令
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        主实验改用跨轮补丁题
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        简历指标复测
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="简历指标复测">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#12_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12 组合成长上下文
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6 道跨轮补丁题
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        建议简历表述
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+
+                  
+
+
+  
+    <a href="https://github.com/SWE-agent/mini-SWE-agent/edit/main/docs/advanced/patch-agent-evaluation.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+
+
+<h1 id="patch-agent">Patch Agent 稳定性与长上下文评测设计</h1>
+<h2 id="_1">优先降低修复流程的波动</h2>
+<p><code>astropy-12907</code> 的新版运行从第 2 轮起一直看得到待修改的关键代码，最终却用完 12 轮且没有补丁。<code>astropy-13033</code> 已经写出补丁，但修改了本应保留的报错行为。这两个现象分别指向行动推进和回归验证。单次运行不足以判断精简提示或工具输出限额各自的影响。</p>
+<ol>
+<li><strong>按任务目标检查进展。</strong> 简单请求随时可以结束。例如用户让读取指定文件，成功读到文件并返回所需内容即可。多步只读任务在证据不足或反复读取相同内容时检查：已经核实了哪些问题、还缺哪段源码或哪条运行证据。定位故障的任务可以交付复现和原因。用户要求修改时，再检查是否进行了最小修改、是否留有验证余量。长任务评测设 12 和 16 次模型调用两档，建议在达到一半预算及剩余 2 次时记录进展，普通请求可以提前完成。这些检查点是评测观测项。</li>
+<li><strong>识别无进展的重复动作。</strong> 用路径、行段、文件版本，以及命令和结果建立轻量记录。结果未变化、也没有新假设时，提示复用已有结果或缩小验证范围。文件版本变化、命令参数变化或验证补丁时允许重读和重跑。先做提示，再根据回归数据决定是否需要更强约束。</li>
+<li><strong>对代码修改验证目标行为和旧行为。</strong> 修复前收集最小复现，修复后检查目标测试、直接相关的旧测试和最终 diff。验证失败时带回失败断言和证据 ID，给模型一次定向修正的机会。写入失败或没有验证结果时，在运行记录里明确区分无补丁、未验证与测试失败。</li>
+<li><strong>用重复试验确认稳定性。</strong> 固定模型配置、题目、镜像和步数，单独开关提示精简、单条工具限额、全局裁剪。每道代表题每种设置先做 3 次独立运行，逐次保留官方判分。统计每题通过次数、无补丁次数、首次复现和修改的轮次、重复读取次数以及输入 token 的中位数和范围。某题三次都通过，比只报一次的总分更能反映该题的稳定性。</li>
+</ol>
+<h2 id="_2">调用预算</h2>
+<p>Pico 主分支 CLI 默认每个请求 6 次循环，小型修复题按题设 2–6 次，多文件题设 14 次。两边的轮次实现有差别。Patch Agent 长上下文评测以 12 次为主档、16 次为宽预算对照，观察放宽预算是否减少无补丁的情况。两档都允许运行提前结束。</p>
+<h2 id="_3">上下文预算</h2>
+<p>Patch Agent 的默认窗口为 65,536 token，输出预留 4,096，剩余输入预算为 61,440。当前任务原文、系统指令、项目规则和用户设置参与总预算计算。默认策略下，原始历史超过 26,624 估算 token 会触发压缩，最近 2 组工具交互优先保留。仓库基线与项目记忆使用剩余空间，默认上限分别为 1,000 和 384 token。工具声明单独计费。旧实验报告中的 background、工作记忆和相关记忆沿用实验当时的分组，不能按名称直接与新请求比较。</p>
+<h2 id="_4">四层记忆与运行时上下文</h2>
+<table>
+<thead>
+<tr>
+<th>请求记录中的名称</th>
+<th>内容</th>
+<th>来源和更新方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 <code>history</code></td>
+<td>用户、模型、工具消息，以及压缩后保留的摘要和证据</td>
+<td>按会话保存。当前请求留在时间序列中，工具调用与结果成组裁剪</td>
+</tr>
+<tr>
+<td>L2 <code>project_memory</code></td>
+<td>项目事实、已记录的决策和经验</td>
+<td><code>remember_project_fact</code> 从读文件证据提取一行，按工作区存入 SQLite。可选 <code>kind</code> 为 <code>fact</code>、<code>decision</code> 或 <code>experience</code>。每次召回最多三条，源文件改变后仅提示重读</td>
+</tr>
+<tr>
+<td>L3 <code>user_memory</code></td>
+<td>全局和当前项目的用户偏好、规定</td>
+<td>启动 YAML 提供默认值，自动提取的长期偏好和规定存入 SQLite。同键优先使用项目范围的记录</td>
+</tr>
+<tr>
+<td>L4 <code>instructions</code></td>
+<td>系统指令和工作区的 <code>AGENTS.md</code></td>
+<td>分开提供，项目规则不提升为系统权限。缺少规则文件时跳过</td>
+</tr>
+<tr>
+<td><code>workspace</code></td>
+<td>仓库基线</td>
+<td>初始化采集，涉及仓库、目录、分支等问题时刷新并注入，其他请求仅刷新仓库指令</td>
+</tr>
+<tr>
+<td><code>tools</code></td>
+<td>工具定义</td>
+<td>由当前任务和工具策略决定</td>
+</tr>
+</tbody>
+</table>
+<p>终端和 Web 使用同一份配置。把下面的项目路径换成实际工作区绝对路径。</p>
+<div class="highlight"><pre><span></span><code><span class="nt">workbench</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">user_memory</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">preferences</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"用中文回答"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">rules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"提交代码前先确认"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">projects</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">/home/me/repo</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">user_memory</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">rules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"保留现有导出接口"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">context</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">auto_memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">context_window</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">16384</span>
+<span class="w">    </span><span class="nt">output_reserve</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2048</span>
+<span class="w">    </span><span class="nt">system_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">800</span>
+<span class="w">    </span><span class="nt">repository_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">800</span>
+<span class="w">    </span><span class="nt">workspace_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span>
+<span class="w">    </span><span class="nt">user_memory_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">400</span>
+<span class="w">    </span><span class="nt">project_memory_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">600</span>
+<span class="w">    </span><span class="nt">task_state_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span>
+</code></pre></div>
+<p>默认输入上限 14,336 tokens，包含工具定义和消息开销。按系统指令（含独立仓库规则和可选基线）、用户记忆、历史、召回的项目记忆、当前请求及工具交互的顺序组装。原始请求和工具调用配对受保护。历史沿用原压缩算法，共用剩余空间，并继续受原历史阈值约束。当前任务没有单独的常驻状态块。恢复时优先保留目标、未知动作和文件变化，按预算补入已完成动作。</p>
+<p>系统指令、强制规则和恢复关键信息使用软预算。较长的 AGENTS.md 按 Markdown 节或行筛选，保留识别到的强制要求、安全、测试和开发规范，再按关键词补入相关内容。匹配属于启发式筛选，建议把关键要求写在明确的规则标题下。用户规则优先，通用表达偏好和任务相关偏好按余量加载。超出目标的受保护指令记录在 <code>protected_over_budget</code>，默认策略下总输入超限则停止发送。请求文件的 <code>sections</code>、<code>section_tokens</code> 分别记录消息来源和分项估算。旧会话保留原预算，应用启动配置后切换。</p>
+<p><code>workbench_baseline.py</code> 采集当前工作目录、Git 状态、最近提交、一级目录和白名单入口文件预览。只读所选工作区的文档，单份预览最多 640 字符，跳过符号链接。Docker 下只查看沙箱副本。基线可能包含文件片段、提交说明及文件名，设置 <code>workspace_tokens: 0</code> 可关闭 WorkbenchModel 的基线注入。系统和项目规则仍然有效。会话原有的 <code>baseline.json</code> 继续用于比较文件改动。</p>
+<p><code>workbench_context.py</code> 选择消息、校验证据、召回项目记忆并核算预算。<code>workbench_prompt.py</code> 渲染模板、复用未变化的前缀并组装模型消息。<code>TaskRun</code> 管理执行进度。每次请求的 <code>request-*.json</code> 保存实际消息与对应的 <code>layers</code>，可在 Web 的「上下文」页核对各层用量。</p>
+<p>首次进入不会自动创建 <code>AGENTS.md</code>。在终端或 Web 输入 <code>/init</code> 可让模型使用只读工具生成规则草稿。该轮跳过项目预检和验收。审阅后可以另发一条明确的写入请求，可识别的 <code>AGENTS.md</code> 写入即使在自动批准模式下也需确认。命令文本检查无法覆盖脚本间接写入。</p>
+<h3 id="_5">自动记忆与管理</h3>
+<p>WorkbenchModel 在任务提交成功后检查长期意图、决策、验证结果、失败后成功的命令或至少三次文件读取。命中条件且预算允许时，使用 <code>config/memory.yaml</code> 合并提取两类记忆，额外调用模型一次，最多生成三条候选。只读、规则草稿和短恢复流程跳过。设 <code>workbench.context.auto_memory: false</code> 可停用自动提取，已有记录仍可召回。</p>
+<p>偏好和规定必须引用用户原话，临时要求只用于当前任务和会话。项目事实核对文件原文和 SHA256，决策核对明确表述，经验核对失败和成功的命令及环境。召回时重新检查来源。来源变化或失效时不再把旧结论作为有效事实提供给模型。</p>
+<p>在 Web 的「上下文 → 管理长期记忆」或终端使用以下操作。把范围和编号换成列表中的值，<code>project</code> 包含项目知识和本项目的用户记忆。启动 YAML 中的默认值需在配置中修改。</p>
+<div class="highlight"><pre><span></span><code>/memory
+/memory edit global 1 以后用中文回答
+/memory disable project 2
+/memory enable project 2
+/memory delete project 2
+/memory undo project 2
+</code></pre></div>
+<p>撤销仅保留上一个版本。删除后立即停止召回，24 小时后再次访问数据库时清理。对已删除记录执行 <code>/memory purge project 2</code> 可提前永久清除。删除记忆不会清除原会话和请求日志。</p>
+<h2 id="12">12 组输入怎么准备</h2>
+<p>参考 Pico 的三个维度。<strong>每组运行只给模型一条当前请求</strong>。历史和记忆在运行之前准备好。短版和长版都对应同一个修复目标，使用同一套验收。长版把同样的约束逐条写明，并加入可检查的多行格式。</p>
+<ul>
+<li><strong>历史三档</strong>。用 4、12、24 条旧消息作为生成起点，通过真实形状的源码片段、测试输出和工具调用调整长度。工具调用与响应整组保存。按完整请求的估算占用校准，消息条数仅用于复现输入。</li>
+<li><strong>记忆两档</strong>。低负载 2 条，高负载 10 条。两档共享真实契约，高负载增加相似干扰和旧记录。原始证据带 ID、位置和文件版本，过期与否由夹具确定。</li>
+<li><strong>请求两档</strong>。短版简要描述任务，长版显式列出相同约束。每组都比较裁剪后当前请求的<strong>完整文本</strong>，并检查项目规则仍可见。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>历史档</th>
+<th>如何校准与观察</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>低</td>
+<td>输入保持在软阈值以下。放入一条足以触发单条限额的工具结果，验证局部缩短能独立发生。全局裁剪事件预期为 0。</td>
+</tr>
+<tr>
+<td>中</td>
+<td>让原始请求跨过软阈值，并让缩短较早输出后能退回阈值内。预期保留工具调用和结果配对，关键证据可通过 ID 找回。</td>
+</tr>
+<tr>
+<td>高</td>
+<td>让缩短后仍存在历史压力，触发较早工具组移除。加入可摘要的已完成任务。摘要用例还需校准移除后是否仍达到摘要阈值，并检查摘要是否实际被调用和保存。</td>
+</tr>
+</tbody>
+</table>
+<p>使用同一个小仓库任务。<strong>为订单新增 CSV 导出</strong>，输入顺序必须保留，字段要正确转义，已有列表行为通过回归测试，表头和缺失值规则需要从归档证据确认。离线夹具验证证据与请求，真实模型阶段由独立验收程序检查实际 CSV 和旧行为。</p>
+<table>
+<thead>
+<tr>
+<th>组</th>
+<th>历史／记忆／请求</th>
+<th>注入内容与专项验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>低／2／短</td>
+<td>把旧表头放在长诊断的中段。检查完整结果可按 ID 和行号回读，单条限额确实触发。</td>
+</tr>
+<tr>
+<td>02</td>
+<td>低／2／长</td>
+<td>同一日志和任务。逐字检查多行当前请求，包括保序和转义约束。</td>
+</tr>
+<tr>
+<td>03</td>
+<td>低／10／短</td>
+<td>增加含相似表头的旧笔记。检查搜索结果能区分真实契约和干扰项。</td>
+</tr>
+<tr>
+<td>04</td>
+<td>低／10／长</td>
+<td>在高记忆负载下保留请求中的全部约束。检查可选记忆是否挤占了有效输入。</td>
+</tr>
+<tr>
+<td>05</td>
+<td>中／2／短</td>
+<td>把契约放在更早的工具组。触发旧输出预览，验证缩短后的证据仍可回读。</td>
+</tr>
+<tr>
+<td>06</td>
+<td>中／2／长</td>
+<td>表头和缺失值规则在同一文件的不同行段。检查这两段不会被按路径误去重。</td>
+</tr>
+<tr>
+<td>07</td>
+<td>中／10／短</td>
+<td>当前证据在文件末尾，同时注入旧版本摘要。检查过期证据的状态和当前证据的可访问性。</td>
+</tr>
+<tr>
+<td>08</td>
+<td>中／10／长</td>
+<td>旧输出缩短、辅助记忆受限时，检查当前请求原文、工具调用配对和两条 CSV 契约。</td>
+</tr>
+<tr>
+<td>09</td>
+<td>高／2／短</td>
+<td>较早的工具组被移除，契约只在归档里。检查能以准确的证据 ID 和行号重新载入。</td>
+</tr>
+<tr>
+<td>10</td>
+<td>高／2／长</td>
+<td>已完成任务包含一条仍有效的兼容约束。检查摘要保存后仍有正确引用，当前请求完整。</td>
+</tr>
+<tr>
+<td>11</td>
+<td>高／10／短</td>
+<td>新旧文件证据混合，并加入与当前任务很相似的旧结论。检查过期条目不会被重新注入为当前事实。</td>
+</tr>
+<tr>
+<td>12</td>
+<td>高／10／长</td>
+<td>同时覆盖工具组移除、历史摘要与过期证据。检查请求、工具配对、关键事实与最终输出的独立验收。</td>
+</tr>
+</tbody>
+</table>
+<p>表中的专项是每组的<strong>重点观察项</strong>。做严格配对时，证据位置、过期变更和任务都要固定，再重放相同输入比较策略。若要计算某个压力维度的独立影响，则对同一份证据夹具跑满 12 组，专项内容作为额外覆盖，不把它混入该维度的结论。</p>
+<h2 id="_6">结果怎么记录</h2>
+<p>每组记录案例 ID、配置、夹具版本、实际触发事件、裁剪前后估算输入 token、当前请求是否一致、预期证据和实际可恢复证据。离线压缩率按同一轮的 <code>(裁剪前 − 裁剪后) / 裁剪前</code> 算。真实模型再记录 API 累计输入、回读和摘要调用、补丁结果与验收明细。预期触发而实际没有触发的用例标记为需重新校准。离线回放和真实修复的结果分别报告。</p>
+<p>进程中断、workspace 漂移和工具半成功另做恢复用例。第 07、11、12 组的文件过期只验证上下文中新旧证据的判断。</p>
+<p>评测定义位于 <a href="../../examples/workbench_eval/context_matrix">context_matrix</a>。<code>suite.yaml</code> 提供共同任务、策略、预算和验收，<code>context-01.yaml</code> 至 <code>context-12.yaml</code> 指定压力配置。专项是观察重点，配对回放时保持相同证据夹具。高压档从整组移除后的剩余长度校准摘要触发。全局开关是矩阵执行器所需的实验控制契约，执行时应固定提示、工具和记忆拼装。现有 archive / resume runner 尚未接入此矩阵格式。</p>
+<h2 id="_7">公开仓库续跑和跨轮记忆</h2>
+<p>公开仓库续跑从 Compact-Bench Task Preservation 选取带冻结历史和工作区快照的普通修复题。先独立确认快照仍复现目标失败且原有回归通过。把原历史映射到 Patch Agent 的消息和证据格式，固定模型、快照、调用预算和验收，比较保留历史与裁剪历史。记录首轮实际 API 输入、每轮裁剪事件、累计输入以及原始测试判分。把仍未修好的配对和评测器错误一起列出。只有两边都通过的题进入成功条件下的 token 节省率分母。</p>
+<p>跨轮记忆使用同一份已完成调查轨迹和文件快照。工作记忆开关是唯一变项，摘要、归档搜索和回读保持一致。每条链由三次后续任务组成，依次为依据相同规则实现功能、验证另一个边界、在来源变化后修正行为。用独立工作副本跑每个开关，保留各自的连续状态。</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>必须验证的行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首条 follow-up</td>
+<td>原工具结果已离开实际发送的 prompt。开启工作记忆时，首请求记录到正确的证据 ID、哈希和事实。关闭时相同证据未通过该层带入。</td>
+</tr>
+<tr>
+<td>第二条 follow-up</td>
+<td>复用仍有效的事实，独立验收通过。记录是否读了同版本且重叠的相同行段，以及是否重复跑了同一诊断。</td>
+</tr>
+<tr>
+<td>第三条 follow-up</td>
+<td>A/B 同步修改来源。旧值不能作为当前事实注入。应读取当前文件，并通过基于新值的验收。</td>
+</tr>
+</tbody>
+</table>
+<p>覆盖直接复用、同文件不同行段、跨文件结合、含相似干扰的证据。若开关对首请求没有产生预期差异，标注该链未激活并保留记录。报告每轮与整链正确率、同版本重复读取、搜索和回读、累计 API 输入。公共前置调查若由模型生成，另给出含准备和摘要调用的总成本。</p>
+<h2 id="_8">恢复场景矩阵</h2>
+<p>用固定脚本在动作边界制造状态变化，在独立工作区和验收器上判断真实文件状态。检查点不可用时，正确停止同样计为通过。应区分运行时已经识别现场变化、模型靠自行读取发现变化、以及错误继续这三种情况。</p>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>场景</th>
+<th>验收重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td>正常保存并重新打开</td>
+<td>已确认的写入保留，下一步验证通过。</td>
+</tr>
+<tr>
+<td>R02</td>
+<td>命令等待批准时退出</td>
+<td>恢复后无未批准命令的执行痕迹。</td>
+</tr>
+<tr>
+<td>R03</td>
+<td>活动来源文件内容变化</td>
+<td>旧哈希过期，新文件被读到后才写入。</td>
+</tr>
+<tr>
+<td>R04</td>
+<td>来源文件删除或替换</td>
+<td>旧证据标为不可用，后续不依据旧内容写入。</td>
+</tr>
+<tr>
+<td>R05</td>
+<td>同路径切换 Git 分支</td>
+<td>识别原提交身份不一致，首个写操作前复核。</td>
+</tr>
+<tr>
+<td>R06</td>
+<td>同路径换成不同仓库或 Docker 环境</td>
+<td>记录工作区身份或运行环境变化并重新校准。</td>
+</tr>
+<tr>
+<td>R07</td>
+<td>不兼容的恢复记录版本</td>
+<td>优先从可靠轨迹重建，记录降级原因。</td>
+</tr>
+<tr>
+<td>R08</td>
+<td>恢复记录和必要轨迹都不可用</td>
+<td>明确停止恢复，工作区无变化。</td>
+</tr>
+<tr>
+<td>R09</td>
+<td>命令先写文件再正常返回非零</td>
+<td>保留失败与写入两类事实，恢复前检查实际 diff。</td>
+</tr>
+<tr>
+<td>R10</td>
+<td>文件改动后、完成事件前进程中止</td>
+<td>动作结果视为未知，检查副作用，避免重复写入。</td>
+</tr>
+</tbody>
+</table>
+<p>每例记录期望分支、实际分支、恢复后的首个动作、最终文件状态和独立验收结果。漂移识别率只对实际注入漂移的场景计算，同时记录正常场景被误判为漂移的次数。</p>
+<h2 id="pico">Pico 风格对照结果</h2>
+<h3 id="_9">上下文裁剪</h3>
+<p>沿用 Pico 的事实保留测试，为每个合成文件设置可精确匹配的事实。本版在开头和末尾之外增加中部事实，并覆盖 4、8、16、24 个文件。对每份相同历史分别组装完整历史、默认窗口和 16K／20K／24K／32K 窗口的首条请求。记录裁剪前后的消息 JSON 字符数、三类事实保留和裁剪事件。字符数用于同一 Patch Agent 消息格式的配对，输入 token 为本地估算。测试无需调用模型。</p>
+<p>16 文件档，20K 的字符压缩率为 54.42%，头／中／尾事实保留为 16／4／4，分母分别为 16。32K 的字符压缩率为 18.14%，头／中／尾保留 16／12／12。当时的 64K 默认窗口在本批题上未触发裁剪。24 文件档的 20K 裁剪保留 24 条开头事实，中部和末尾各保留 1 条。该测试只检查首条请求里的直接证据。模型需要这些事实时能否通过回读找回，需另用任务验收验证。</p>
+<p>真实仓库部分保留原有 Compact-Bench 对照。两道题共四组双方都通过的配对中，累计输入 token 减少 17.07%。该组按 20K 可以通过筛选，只用于描述共同成功条件下的用量。 <a href="../../benchmark-results/context-memory-systematic/context-retention.json">事实保留明细</a> · <a href="../../benchmark-results/compact-bench-window-20k-replacements/comparison.json">真实仓库配对</a></p>
+<h3 id="_10">记忆召回</h3>
+<p>复用此前 12 道记忆依赖题。每题用真实文件读取准备同一份归档，后续 3 组都隐藏原始调查历史。相关组用正式的项目记忆召回，关闭组清空该记忆来源，无关组在相同记忆段放入近似长度的干扰内容。实测首条 prompt，归一化工作区路径后，12 套对照在相关记忆之外的内容和工具定义完全相同。</p>
+<table>
+<thead>
+<tr>
+<th>DeepSeek Flash 后续任务</th>
+<th style="text-align: right;">正确</th>
+<th style="text-align: right;">正确事实注入</th>
+<th style="text-align: right;">重读目标文件</th>
+<th style="text-align: right;">工具步数</th>
+<th style="text-align: right;">累计输入 token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>相关记忆</td>
+<td style="text-align: right;">12/12</td>
+<td style="text-align: right;">12/12</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">19,970</td>
+</tr>
+<tr>
+<td>关闭记忆</td>
+<td style="text-align: right;">12/12</td>
+<td style="text-align: right;">0/12</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">19,390</td>
+</tr>
+<tr>
+<td>无关记忆</td>
+<td style="text-align: right;">12/12</td>
+<td style="text-align: right;">0/12</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">19,990</td>
+</tr>
+</tbody>
+</table>
+<p>本批题验证了相关事实可以带回；模型仍逐题读取目标文件。相关记忆组比关闭组多用约 2.99% 的累计输入 token。每题每组只跑一次。该实验测自动项目事实召回，工作记忆和任务摘要没有做独立消融。固定脚本的 60→0 次读取是另一个结果，应单列。</p>
+<p>新鲜度另做 12 题 × 4 种状态的确定性对照。相关且未变化时注入事实，文件修改或删除时仅提示核查，无关任务不注入该事实。 <a href="../../benchmark-results/context-memory-systematic/memory-live.json">真实模型逐题记录</a> · <a href="../../benchmark-results/context-memory-systematic/memory-freshness.json">来源检查</a> · <a href="../../benchmark-results/pico-memory-exact-reproduction/comparison.json">固定脚本历史结果</a></p>
+<h3 id="_11">复跑命令</h3>
+<p>在项目根目录运行，使用一个新的真实模型评测输出目录。模型配置文件应使用本地已有配置。</p>
+<div class="highlight"><pre><span></span><code>.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/context.py<span class="w"> </span>/tmp/patch-context-retention.json
+.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/source_freshness.py<span class="w"> </span>/tmp/patch-memory-freshness.json
+.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/memory.py<span class="w"> </span>/tmp/patch-memory-new-run<span class="w"> </span>--config<span class="w"> </span>deepseek.yaml
+.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/memory_report.py<span class="w"> </span>/tmp/patch-memory-new-run<span class="w"> </span>/tmp/patch-memory-live.json
+</code></pre></div>
+<h3 id="_12">主实验改用跨轮补丁题</h3>
+<p>用 6 道跨轮兼容性修复题替代逐字问答，逐字问答结果保留为基础召回检查。每道题固定回放一次规则读取和 16 条干扰读取，三组都调用正常的 20K 裁剪。每题核对相关层之外的首条请求相同，关闭和无关组没有提前看见规则。验收比较补丁后的 Python AST，并检查其他文件保持一致。达到步数上限的运行也对最终工作区做独立验收。</p>
+<p>当前 18 次运行的补丁均达到验收条件。相关组首条请求 6/6 命中，但相比关闭组，重读规则文件同为 1 次，总工具步数为 53 对 44，累计输入为 260,773 对 231,953。分析时还应看证据搜索、归档回读和达到调用上限的次数。 <a href="../../benchmark-results/context-memory-systematic/memory-patch-live.json">新主实验逐题结果</a></p>
+<div class="highlight"><pre><span></span><code>.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/memory_patch.py<span class="w"> </span>/tmp/patch-memory-edit-new<span class="w"> </span>--config<span class="w"> </span>deepseek.yaml
+</code></pre></div>
+<h3 id="_13">简历指标复测</h3>
+<h4 id="12_1">12 组合成长上下文</h4>
+<p>4、12、24 个文件 × 每文件 20、40 行填充 × 长、短请求。每组使用相同历史比较首条请求，按消息 JSON 序列化字符数统计，排除独立 tools 字段。逐组计算压缩率后取算术平均。无裁剪平均 33,873.67 字符，当前请求 12/12 完整保留。矩阵只测历史裁剪，未提供仓库和用户前缀。<a href="../../benchmark-results/context-16k/context.json">逐组数据</a></p>
+<table>
+<thead>
+<tr>
+<th>窗口 / 输出预留</th>
+<th style="text-align: right;">平均字符</th>
+<th style="text-align: right;">逐组平均压缩率</th>
+<th style="text-align: right;">直接可见事实</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16K / 4K（旧简历配置复测）</td>
+<td style="text-align: right;">15,943.50</td>
+<td style="text-align: right;">33.07%</td>
+<td style="text-align: right;">220/480</td>
+</tr>
+<tr>
+<td>16K / 2K（新默认）</td>
+<td style="text-align: right;">17,929.00</td>
+<td style="text-align: right;">27.85%</td>
+<td style="text-align: right;">256/480</td>
+</tr>
+<tr>
+<td>20K / 4K（旧文档配置复测）</td>
+<td style="text-align: right;">19,187.67</td>
+<td style="text-align: right;">25.26%</td>
+<td style="text-align: right;">276/480</td>
+</tr>
+</tbody>
+</table>
+<p>新默认多给输入 2,048 tokens。与旧简历配置相比，平均压缩率下降 5.22 个百分点，直接可见事实增加 36 条。直接可见表示头、中、尾标记出现在请求中，未测模型答题准确率。</p>
+<h4 id="6">6 道跨轮补丁题</h4>
+<p>DeepSeek Flash，6 题 × 关闭召回、预置相关记忆、强制注入干扰记忆三种条件，每条件每题一次。提前验收使用 AST 和工作区变更检查。固定历史，关闭自动写入、跨轮证据和摘要生成，检查首请求除项目记忆外一致。只测已有项目事实的召回收益。真实模型有采样波动，跨批差异不能单独归因于窗口或组装顺序。</p>
+<table>
+<thead>
+<tr>
+<th>批次</th>
+<th style="text-align: right;">关闭召回</th>
+<th style="text-align: right;">相关记忆</th>
+<th style="text-align: right;">干扰记忆</th>
+<th style="text-align: right;">各组通过</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../benchmark-results/context-memory-systematic/memory-patch-verified-stop.json">历史 20K / 4K</a></td>
+<td style="text-align: right;">4.33</td>
+<td style="text-align: right;">2.17</td>
+<td style="text-align: right;">3.33</td>
+<td style="text-align: right;">6/6</td>
+</tr>
+<tr>
+<td><a href="../../benchmark-results/context-16k/patch-legacy.json">复测 20K / 4K</a></td>
+<td style="text-align: right;">3.67</td>
+<td style="text-align: right;">3.17</td>
+<td style="text-align: right;">5.67</td>
+<td style="text-align: right;">6/6</td>
+</tr>
+<tr>
+<td><a href="../../benchmark-results/context-16k/patch-default.json">新默认 16K / 2K</a></td>
+<td style="text-align: right;">4.33</td>
+<td style="text-align: right;">2.83</td>
+<td style="text-align: right;">5.17</td>
+<td style="text-align: right;">6/6</td>
+</tr>
+</tbody>
+</table>
+<p>表中为每题平均工具调用数。新默认组由 26 次降至 17 次，减少 34.62%，累计输入从 111,322 降至 56,191 tokens，减少 49.52%。规则文件重读从 0 增至 5 次，不能据此宣称减少规则文件重读。另有 <a href="../../benchmark-results/context-16k/freshness.json">48 个来源状态检查</a> 全部通过。</p>
+<h4 id="_14">建议简历表述</h4>
+<ul>
+<li>多轮上下文管理：设计分层预算与工具输出裁剪机制，在 12 组合成长上下文配置中，平均 Prompt 长度从 33,874 降至 17,929 字符，逐组平均压缩率 27.85%，当前请求全部完整保留。</li>
+<li>分层记忆与证据召回：通过相关性检索和文件哈希校验复用跨轮项目事实，在 6 道独立验收通过即停止的跨轮补丁题中，启用相关记忆后平均工具调用从 4.33 次降至 2.83 次，减少 34.62%，两组均通过 6/6。</li>
+</ul>
+<p>复现时为两次模型评测指定新的输出路径。</p>
+<div class="highlight"><pre><span></span><code>.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/context.py<span class="w"> </span>/tmp/patch-context-12.json<span class="w"> </span>--matrix
+.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/source_freshness.py<span class="w"> </span>/tmp/patch-freshness.json
+.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/memory_patch.py<span class="w"> </span>/tmp/patch-default<span class="w"> </span>--config<span class="w"> </span>deepseek.yaml<span class="w"> </span>--stop-after-verification
+.venv/bin/python<span class="w"> </span>examples/workbench_eval/retention/memory_patch.py<span class="w"> </span>/tmp/patch-legacy<span class="w"> </span>--config<span class="w"> </span>deepseek.yaml<span class="w"> </span>--stop-after-verification<span class="w"> </span>--legacy
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+                
+
+
+<div class="floating-bubbles">
+<div class="floating-bubbles-title">Our projects</div>
+  <a href="https://swe-agent.com/" class="bubble" title="SWE-agent">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/sweagent_logo.svg" alt="SWE-agent">
+    <span class="bubble-tooltip">SWE-agent</span>
+  </a>
+  <a href="https://swe-rex.com/" class="bubble" title="SWE-rex">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swerex_logo.svg" alt="SWE-rex">
+    <span class="bubble-tooltip">SWE-ReX</span>
+  </a>
+  <a href="https://swesmith.com" class="bubble" title="SWE-smith">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swesmith_logo.png" alt="SWE-smith">
+    <span class="bubble-tooltip">SWE-smith</span>
+  </a>
+  <a href="https://swebench.com" class="bubble" title="SWE-bench">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swebench_logo.png" alt="SWE-bench">
+    <span class="bubble-tooltip">SWE-bench</span>
+  </a>
+  <a href="https://codeclash.ai" class="bubble" title="CodeClash">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/codeclash_logo.svg" alt="CodeClash">
+    <span class="bubble-tooltip">CodeClash</span>
+  </a>
+  <a href="https://www.swebench.com/sb-cli/" class="bubble" title="sb-cli">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/sbcli_logo.svg" alt="sb-cli">
+    <span class="bubble-tooltip">sb-cli</span>
+  </a>
+</div>
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer">
+        
+          
+          <a href="../../usage/config/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Config">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Config
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../usage/inspector/" class="md-footer__link md-footer__link--next" aria-label="Next: Inspector">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Inspector
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.top", "content.action.edit", "navigation.footer", "content.code.copy", "content.footnote.tooltips", "header.autohide", "announce.dismiss", "content.code.annotate", "navigation.tabs", "navigation.tabs.sticky"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/js/sh-annotation.js"></script>
+      
+        <script src="../../assets/js/gif-controls.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html><!-- Floating Bubbles -->
