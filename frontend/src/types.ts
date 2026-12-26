@@ -44,6 +44,7 @@ export interface Capabilities {
   reranker: string;
   llm: string;
   degraded: boolean;
+  aftersales_workflow?: boolean;
 }
 
 export type StreamEvent =

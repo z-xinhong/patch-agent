@@ -100,4 +100,5 @@ async def capabilities(
         reranker=reranker,
         llm=llm,
         degraded=degraded,
+        aftersales_workflow=container.settings.app_env != "production",
     )

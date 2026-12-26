@@ -12,8 +12,11 @@ class SessionRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
+    async def get(self, session_id: str) -> SessionRow | None:
+        return await self._session.get(SessionRow, session_id)
+
     async def get_or_create(self, session_id: str, user_id: str) -> SessionRow:
-        row = await self._session.get(SessionRow, session_id)
+        row = await self.get(session_id)
         if row is None:
             row = SessionRow(session_id=session_id, user_id=user_id)
             self._session.add(row)

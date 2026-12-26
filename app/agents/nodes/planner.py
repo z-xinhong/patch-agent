@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from app.agents.state import AgentState
+from app.core.enums import ToolRisk
 from app.core.exceptions import LLMOutputError, LLMProviderError
 from app.core.ids import new_id
 from app.prompts.planner import PLANNER_SYSTEM, PLANNER_USER
@@ -82,6 +83,7 @@ def _allowed_tools(skill: dict | None, registry: ToolRegistry) -> set[str] | Non
         return None
     names = set(registry.names())
     allowed = {name for name in skill.get("tools", []) if name in names}
+    allowed.update(tool.name for tool in registry.all() if tool.risk == ToolRisk.READ)
     allowed.update(name for name in _ALWAYS_AVAILABLE if name in names)
     return allowed or None
 

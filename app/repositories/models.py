@@ -43,6 +43,46 @@ class OrderItemRow(Base):
     order: Mapped[OrderRow] = relationship(back_populates="items")
 
 
+class AftersaleLineRow(Base):
+    """Item-level fulfillment and payment facts for the simulated store."""
+
+    __tablename__ = "aftersale_lines"
+
+    item_id: Mapped[int] = mapped_column(ForeignKey("order_items.id"), primary_key=True)
+    fulfillment_status: Mapped[str] = mapped_column(String(32))
+    discount_cents: Mapped[int] = mapped_column(Integer)
+    paid_cents: Mapped[int] = mapped_column(Integer)
+    refunded_cents: Mapped[int] = mapped_column(Integer, default=0)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    tracking_no: Mapped[str | None] = mapped_column(String(64))
+
+
+class AftersaleWorkflowRow(Base):
+    __tablename__ = "aftersale_workflows"
+
+    workflow_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    order_id: Mapped[str] = mapped_column(ForeignKey("orders.order_id"), index=True)
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    message: Mapped[str | None] = mapped_column(Text)
+    snapshot: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AftersaleCaseRow(Base):
+    __tablename__ = "aftersale_cases"
+
+    case_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("order_items.id"), unique=True)
+    workflow_id: Mapped[str] = mapped_column(
+        ForeignKey("aftersale_workflows.workflow_id"), index=True
+    )
+    action: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(32))
+    refund_cents: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class ProductRow(Base):
     __tablename__ = "products"
 

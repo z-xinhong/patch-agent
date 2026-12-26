@@ -1,3 +1,8 @@
+from unittest.mock import AsyncMock
+
+import pytest
+
+from app.agents.nodes.memory import memory_node
 from app.config.settings import Settings
 from app.core.enums import CompressionLevel
 from app.memory.budget import decide_level
@@ -29,3 +34,32 @@ def test_auto_compact_keeps_recent_messages() -> None:
     window, _, level, _ = apply_compression(messages, [], "摘要", settings)
     assert level == CompressionLevel.AUTO_COMPACT
     assert len(window) < len(messages)
+
+
+@pytest.mark.asyncio
+async def test_memory_summarizes_evicted_messages_and_preserves_recent_messages() -> None:
+    messages = [ChatMessage(role="user", content=f"message {index}") for index in range(18)]
+    summarizer = AsyncMock()
+    summarizer.summarize.return_value = "updated summary"
+
+    result = await memory_node(
+        {
+            "messages": messages,
+            "summary": "previous summary",
+            "user_query": "current question",
+            "final_answer": "current answer",
+        },
+        settings=Settings(token_budget=100),
+        summarizer=summarizer,
+    )
+
+    summarizer.summarize.assert_awaited_once_with(
+        [ChatMessage(role="system", content="对话摘要：previous summary"), *messages[:12]]
+    )
+    assert result["summary"] == "updated summary"
+    assert result["messages"] == [
+        ChatMessage(role="system", content="对话摘要：updated summary"),
+        *messages[12:],
+        ChatMessage(role="user", content="current question"),
+        ChatMessage(role="assistant", content="current answer"),
+    ]

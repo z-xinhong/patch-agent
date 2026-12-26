@@ -7,13 +7,15 @@ from functools import partial
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from app.aftersales.chat import AftersaleChat
+from app.agents.nodes.coordination import coordinate_agent, execute_multi_agent, execution_node
 from app.agents.nodes.executor import executor_node
 from app.agents.nodes.faithfulness import faithfulness_node
 from app.agents.nodes.generate import generate_node, refuse_node
 from app.agents.nodes.guardrail import guardrail_node
 from app.agents.nodes.intent import IntentClassifier
 from app.agents.nodes.memory import memory_node
-from app.agents.nodes.planner import Planner, planner_node
+from app.agents.nodes.planner import Planner
 from app.agents.nodes.retrieval import retrieval_node
 from app.agents.nodes.router import intent_node, router_node
 from app.agents.state import AgentState
@@ -37,7 +39,7 @@ def _route_after_complexity(state: AgentState) -> str:
         RetrievalStrategy.REFUSE: "refuse_answer",
         RetrievalStrategy.SINGLE: "retrieve_docs",
         RetrievalStrategy.MULTI: "retrieve_docs",
-        RetrievalStrategy.AGENT: "plan_tasks",
+        RetrievalStrategy.AGENT: "coordinate_agent",
     }
     return mapping[strategy]
 
@@ -49,6 +51,7 @@ def build_graph(
     retriever: HybridRetriever,
     reranker: DocumentReranker,
     registry: ToolRegistry,
+    aftersales: AftersaleChat | None = None,
 ) -> CompiledStateGraph:
     classifier = IntentClassifier(llm)
     adaptive = AdaptiveRouter(llm)
@@ -61,7 +64,10 @@ def build_graph(
     graph = StateGraph(AgentState)
     graph.add_node("apply_guardrail", guardrail_node)
     graph.add_node("classify_intent", partial(intent_node, classifier=classifier))
-    graph.add_node("route_complexity", partial(router_node, router=adaptive))
+    graph.add_node(
+        "route_complexity",
+        partial(router_node, router=adaptive, aftersales_enabled=aftersales is not None),
+    )
     graph.add_node(
         "retrieve_docs",
         partial(
@@ -73,8 +79,12 @@ def build_graph(
             settings=settings,
         ),
     )
-    graph.add_node("plan_tasks", partial(planner_node, planner=planner))
+    graph.add_node("coordinate_agent", partial(coordinate_agent, planner=planner))
     graph.add_node("execute_tools", partial(executor_node, registry=registry, settings=settings))
+    graph.add_node(
+        "execute_multi_agent",
+        partial(execute_multi_agent, registry=registry, settings=settings),
+    )
     graph.add_node("generate_answer", partial(generate_node, llm=llm))
     graph.add_node("refuse_answer", refuse_node)
     graph.add_node("check_faithfulness", partial(faithfulness_node, checker=checker, llm=llm))
@@ -90,19 +100,31 @@ def build_graph(
         {"refuse_answer": "refuse_answer", "classify_intent": "classify_intent"},
     )
     graph.add_edge("classify_intent", "route_complexity")
+    agent_destinations = ["execute_tools", "execute_multi_agent"]
+    if aftersales is not None:
+        workflow_chat = aftersales
+
+        async def handle_aftersales(state: AgentState) -> dict:
+            turn = state.get("aftersale_turn")
+            assert turn is not None
+            return await workflow_chat.reply(
+                turn, user_id=state["user_id"], session_id=state["session_id"]
+            )
+
+        graph.add_node("handle_aftersales", handle_aftersales)
+        graph.add_edge("handle_aftersales", "compact_memory")
+        agent_destinations.append("handle_aftersales")
     graph.add_conditional_edges(
         "route_complexity",
         _route_after_complexity,
-        {
-            "generate_answer": "generate_answer",
-            "refuse_answer": "refuse_answer",
-            "retrieve_docs": "retrieve_docs",
-            "plan_tasks": "plan_tasks",
-        },
+        ["generate_answer", "refuse_answer", "retrieve_docs", "coordinate_agent"],
+    )
+    graph.add_conditional_edges(
+        "coordinate_agent", partial(execution_node, settings=settings), agent_destinations
     )
     graph.add_edge("retrieve_docs", "generate_answer")
-    graph.add_edge("plan_tasks", "execute_tools")
     graph.add_edge("execute_tools", "generate_answer")
+    graph.add_edge("execute_multi_agent", "generate_answer")
     graph.add_edge("generate_answer", "check_faithfulness")
     graph.add_edge("refuse_answer", "compact_memory")
     graph.add_edge("check_faithfulness", "compact_memory")

@@ -12,7 +12,7 @@ class ConversationSummarizer:
         self._llm = llm
 
     async def summarize(self, messages: list[ChatMessage]) -> str:
-        history = "\n".join(f"{m.role}: {m.content}" for m in messages[-16:])
+        history = "\n".join(f"{m.role}: {m.content}" for m in messages)
         try:
             response = await self._llm.generate(
                 [

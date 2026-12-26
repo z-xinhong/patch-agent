@@ -11,6 +11,7 @@ from typing import cast
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.aftersales.chat import AftersaleChat, is_aftersale_confirmation
 from app.agents.graph import build_graph
 from app.agents.state import AgentState
 from app.config.settings import Settings
@@ -50,6 +51,7 @@ class ChatService:
         session_factory: async_sessionmaker[AsyncSession],
         rate_limiter: RateLimiter,
         registry: ToolRegistry | None = None,
+        aftersales: AftersaleChat | None = None,
     ) -> None:
         self._settings = settings
         self._llm = llm
@@ -57,6 +59,7 @@ class ChatService:
         self._reranker = reranker
         self._session_factory = session_factory
         self._rate_limiter = rate_limiter
+        self._aftersales = aftersales
         self.registry = registry or build_tool_registry(retriever)
         self._pending_actions: dict[str, PendingConfirmation] = {}
         self._graph = build_graph(
@@ -65,14 +68,15 @@ class ChatService:
             retriever=retriever,
             reranker=reranker,
             registry=self.registry,
+            aftersales=aftersales,
         )
 
     async def chat(self, request: ChatRequest, *, trace_id: str) -> ChatResponse:
         await self._enforce_rate_limit(request.user_id)
         started = time.perf_counter()
         session_id = request.session_id or new_id("sess_")
+        state = await self._initial_state(request, session_id, trace_id)
         async with request_session(self._session_factory) as db:
-            state = await self._initial_state(db, request, session_id, trace_id)
             result = await self._invoke(state)
             response = self._to_response(result, session_id=session_id, trace_id=trace_id)
             await self._persist(db, request, response, summary=result.get("summary") or "")
@@ -86,8 +90,8 @@ class ChatService:
         await self._enforce_rate_limit(request.user_id)
         started = time.perf_counter()
         session_id = request.session_id or new_id("sess_")
+        state = await self._initial_state(request, session_id, trace_id)
         async with request_session(self._session_factory) as db:
-            state = await self._initial_state(db, request, session_id, trace_id)
             yield {"event": "started", "trace_id": trace_id}
             queue: asyncio.Queue[dict | None] = asyncio.Queue()
             holder: dict = {"merged": dict(state), "guardrail": None, "error": None}
@@ -160,15 +164,23 @@ class ChatService:
 
     async def _initial_state(
         self,
-        db: AsyncSession,
         request: ChatRequest,
         session_id: str,
         trace_id: str,
     ) -> AgentState:
-        confirmed_action = self._resolve_confirmation(request, session_id)
-        sessions = SessionRepository(db)
-        await sessions.get_or_create(session_id, request.user_id)
-        history = await sessions.recent_messages(session_id)
+        workflow_confirmation = self._aftersales and is_aftersale_confirmation(
+            request.confirm_action_id
+        )
+        confirmed_action = (
+            None if workflow_confirmation else self._resolve_confirmation(request, session_id)
+        )
+        # Release the history connection before the workflow opens its own transactions.
+        async with self._session_factory() as db:
+            sessions = SessionRepository(db)
+            existing = await sessions.get(session_id)
+            if existing is not None and existing.user_id != request.user_id:
+                raise InvalidRequestError("当前用户无法访问该会话。")
+            history = await sessions.recent_messages(session_id) if existing else []
         return {
             "trace_id": trace_id,
             "session_id": session_id,
@@ -207,7 +219,7 @@ class ChatService:
             key: value for key, value in self._pending_actions.items() if value.expires_at > now
         }
         action = response.pending_action
-        if action is not None:
+        if action is not None and not is_aftersale_confirmation(action.action_id):
             self._pending_actions[action.action_id] = PendingConfirmation(
                 session_id=response.session_id,
                 user_id=request.user_id,
@@ -238,6 +250,9 @@ class ChatService:
         summary: str = "",
     ) -> None:
         sessions = SessionRepository(db)
+        session = await sessions.get_or_create(response.session_id, request.user_id)
+        if session.user_id != request.user_id:
+            raise InvalidRequestError("当前用户无法访问该会话。")
         await sessions.append_message(response.session_id, "user", request.message)
         await sessions.append_message(response.session_id, "assistant", response.answer)
         if summary:
@@ -262,6 +277,7 @@ class ChatService:
             strategy=strategy,
             citations=result.get("citations") or [],
             pending_action=result.get("pending_action"),
+            aftersale=result.get("aftersale"),
             refused=bool(result.get("refused")),
             error_code=result.get("error"),
             token_usage=result.get("token_usage") or TokenUsage(),

@@ -119,7 +119,7 @@ async def executor_node(
     for step in plan.steps:
         if (
             calls >= settings.max_tool_calls
-            or (state.get("step_count") or 0) >= settings.max_agent_steps
+            or (state.get("step_count") or 0) + calls >= settings.max_agent_steps
         ):
             break
         if not step.tool_name:

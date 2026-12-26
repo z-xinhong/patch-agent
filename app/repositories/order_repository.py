@@ -7,7 +7,15 @@ from sqlalchemy.orm import selectinload
 from app.core.enums import OrderStatus
 from app.core.exceptions import DatabaseError, InvalidRequestError
 from app.core.ids import new_id
-from app.repositories.models import AuditLogRow, OrderRow, ProductRow, RefundRow, ReturnRow
+from app.repositories.models import (
+    AftersaleLineRow,
+    AuditLogRow,
+    OrderItemRow,
+    OrderRow,
+    ProductRow,
+    RefundRow,
+    ReturnRow,
+)
 from app.schemas.order import Order, OrderItem, Product
 
 
@@ -21,27 +29,43 @@ class OrderRepository:
         self._session = session
 
     async def get_order(self, order_id: str) -> Order | None:
+        row = await self._get_order_row(order_id)
+        return _to_order(row) if row is not None else None
+
+    async def _get_order_row(self, order_id: str, *, lock: bool = False) -> OrderRow | None:
+        statement = (
+            select(OrderRow)
+            .options(selectinload(OrderRow.items))
+            .where(OrderRow.order_id == order_id)
+        )
+        if lock:
+            statement = statement.with_for_update()
         try:
-            result = await self._session.execute(
-                select(OrderRow)
-                .options(selectinload(OrderRow.items))
-                .where(OrderRow.order_id == order_id)
-            )
-            row = result.scalar_one_or_none()
+            return (await self._session.execute(statement)).scalar_one_or_none()
         except Exception as exc:
             raise DatabaseError("failed to load order") from exc
-        if row is None:
-            return None
-        return _to_order(row)
 
     async def get_visible_order(self, order_id: str, user_id: str) -> Order:
         """Return only an order owned by the supplied user, hiding others as not-found."""
-        order = await self.get_order(order_id)
-        if order is None:
-            raise InvalidRequestError(f"order not found: {order_id}")
-        if order.user_id != user_id:
+        return _to_order(await self.get_visible_order_row(order_id, user_id))
+
+    async def get_visible_order_row(
+        self, order_id: str, user_id: str, *, lock: bool = False
+    ) -> OrderRow:
+        order = await self._get_order_row(order_id, lock=lock)
+        if order is None or order.user_id != user_id:
             raise InvalidRequestError(f"order not found: {order_id}")
         return order
+
+    async def _require_legacy_order(self, order_id: str) -> None:
+        managed = await self._session.scalar(
+            select(AftersaleLineRow.item_id)
+            .join(OrderItemRow, OrderItemRow.id == AftersaleLineRow.item_id)
+            .where(OrderItemRow.order_id == order_id)
+            .limit(1)
+        )
+        if managed is not None:
+            raise InvalidRequestError("此订单请通过商品级售后工作台处理。")
 
     async def list_orders_for_user(self, user_id: str, *, limit: int = 10) -> list[Order]:
         result = await self._session.execute(
@@ -74,6 +98,7 @@ class OrderRepository:
         order = await self.get_order(order_id)
         if order is None:
             raise InvalidRequestError(f"order not found: {order_id}")
+        await self._require_legacy_order(order_id)
         refund_id = new_id("rf_")[:16]
         try:
             self._session.add(
@@ -104,6 +129,7 @@ class OrderRepository:
         order = await self.get_order(order_id)
         if order is None:
             raise InvalidRequestError(f"order not found: {order_id}")
+        await self._require_legacy_order(order_id)
         return_id = new_id("rt_")[:16]
         try:
             self._session.add(
@@ -124,6 +150,7 @@ class OrderRepository:
         order = await self.get_order(order_id)
         if order is None:
             raise InvalidRequestError(f"order not found: {order_id}")
+        await self._require_legacy_order(order_id)
         if order.status not in {OrderStatus.CREATED, OrderStatus.PAID}:
             raise InvalidRequestError("only unpaid or paid-unshipped orders can be cancelled")
         try:

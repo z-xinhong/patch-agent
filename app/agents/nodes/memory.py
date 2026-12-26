@@ -3,7 +3,7 @@
 from app.agents.state import AgentState
 from app.config.settings import Settings
 from app.core.enums import CompressionLevel
-from app.memory.compression import apply_compression
+from app.memory.compression import KEEP_RECENT_TURNS, apply_compression
 from app.memory.summarizer import ConversationSummarizer
 from app.schemas.chat import ChatMessage
 
@@ -21,12 +21,17 @@ async def memory_node(
         messages.append(ChatMessage(role="assistant", content=final_answer))
     tool_results = list(state.get("tool_results") or [])
     summary = state.get("summary") or ""
-    messages, tool_results, level, summary = apply_compression(
+    window, tool_results, level, summary = apply_compression(
         messages, tool_results, summary, settings
     )
     if level == CompressionLevel.AUTO_COMPACT:
-        summary = await summarizer.summarize(messages)
-        messages, tool_results, _, summary = apply_compression(
-            messages, tool_results, summary, settings
-        )
-    return {"messages": messages, "tool_results": tool_results, "summary": summary}
+        keep = KEEP_RECENT_TURNS * 2
+        evicted = messages[:-keep]
+        if evicted:
+            if summary:
+                evicted.insert(0, ChatMessage(role="system", content=f"对话摘要：{summary}"))
+            summary = await summarizer.summarize(evicted) or summary
+            window = messages[-keep:]
+            if summary:
+                window.insert(0, ChatMessage(role="system", content=f"对话摘要：{summary}"))
+    return {"messages": window, "tool_results": tool_results, "summary": summary}

@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import logging
 
+from app.aftersales.adapters import RagPolicyAgent, RepositoryOrderAgent
+from app.aftersales.chat import AftersaleChat
+from app.aftersales.planning import CoordinatorAgent
+from app.aftersales.service import AftersalePreviewService
+from app.aftersales.workflow import AftersaleWorkflowService
 from app.config.settings import Settings
 from app.infra.rate_limit import InMemoryRateLimiter, RedisRateLimiter
 from app.infra.redis_client import connect_redis
@@ -18,7 +23,9 @@ from app.repositories.db import create_engine, create_session_factory, init_sche
 from app.retrieval.cache import MemoryRetrievalCache, RedisRetrievalCache
 from app.retrieval.hybrid import HybridRetriever
 from app.retrieval.ingest import ingest_knowledge
+from app.retrieval.query_rewrite import QueryRewriter
 from app.retrieval.reranker import DocumentReranker
+from app.retrieval.self_rag import SelfRAGLoop
 from app.retrieval.vector import VectorRetriever
 from app.services.chat_service import ChatService
 from app.services.seed import seed_demo_data
@@ -36,6 +43,9 @@ class AppContainer:
         engine,
         session_factory,
         retriever: HybridRetriever,
+        *,
+        aftersale_preview_service: AftersalePreviewService,
+        aftersale_workflow_service: AftersaleWorkflowService,
         redis=None,
         vector_store=None,
     ) -> None:
@@ -45,6 +55,8 @@ class AppContainer:
         self.engine = engine
         self.session_factory = session_factory
         self.retriever = retriever
+        self.aftersale_preview_service = aftersale_preview_service
+        self.aftersale_workflow_service = aftersale_workflow_service
         self.redis = redis
         self.vector_store = vector_store
 
@@ -116,6 +128,15 @@ async def build_container(settings: Settings, seed: bool = False) -> AppContaine
                 }
             )
         merge_mcp_tools(registry, specs)
+    policy_retrieval = SelfRAGLoop(retriever, reranker, QueryRewriter(llm), llm, settings)
+    aftersale_preview_service = AftersalePreviewService(
+        CoordinatorAgent(llm if settings.llm_configured else None),
+        RepositoryOrderAgent(session_factory),
+        RagPolicyAgent(policy_retrieval, top_k=settings.retrieval_top_k_complex),
+    )
+    aftersale_workflow_service = AftersaleWorkflowService(
+        session_factory, aftersale_preview_service
+    )
     chat_service = ChatService(
         settings=settings,
         llm=llm,
@@ -124,6 +145,9 @@ async def build_container(settings: Settings, seed: bool = False) -> AppContaine
         session_factory=session_factory,
         rate_limiter=rate_limiter,
         registry=registry,
+        aftersales=(
+            AftersaleChat(aftersale_workflow_service) if settings.app_env != "production" else None
+        ),
     )
     if seed:
         async with session_factory() as session:
@@ -145,6 +169,8 @@ async def build_container(settings: Settings, seed: bool = False) -> AppContaine
         engine=engine,
         session_factory=session_factory,
         retriever=retriever,
+        aftersale_preview_service=aftersale_preview_service,
+        aftersale_workflow_service=aftersale_workflow_service,
         redis=redis,
         vector_store=store,
     )

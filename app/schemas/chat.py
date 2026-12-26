@@ -32,6 +32,13 @@ class ActionProposal(BaseModel):
     summary: str
 
 
+class ChatAftersale(BaseModel):
+    workflow_id: str
+    revision: int
+    status: str
+    route: str
+
+
 class ChatResponse(BaseModel):
     answer: str
     session_id: str
@@ -41,6 +48,7 @@ class ChatResponse(BaseModel):
     strategy: RetrievalStrategy | None = None
     citations: list[Citation] = Field(default_factory=list)
     pending_action: ActionProposal | None = None
+    aftersale: ChatAftersale | None = None
     refused: bool = False
     error_code: str | None = None
     token_usage: TokenUsage = Field(default_factory=TokenUsage)

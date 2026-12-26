@@ -214,6 +214,59 @@ PY
 
 </details>
 
+### 组合售后预览
+
+开发和测试环境也可以直接在普通聊天里处理商品级售后。配置 DeepSeek 并初始化演示订单后，可以发送「ORD20001 的耳机有质量问题，只有它符合退货资格才检查保护套能否取消」。聊天的 `agent` 分支会建立售后任务并返回逐项结果。按回复中的命令补充凭证后，在同一个聊天窗口点击「确认执行」即可提交当前报价。通用退货政策、纯物流查询与整单取消沿用原来的聊天路径。
+
+开发和测试环境提供 `POST /api/v1/aftersales/preview`。按上面的步骤初始化演示订单后，可以提交结构化 `goals`，查看执行路径、订单事实、政策引用和逐项申请资格。配置 DeepSeek 后也可以传 `message` 替代 `goals`，例如「帮我查一下定制马克杯物流，它有质量问题，我想退货」。两个入口都需要指定订单。
+
+```bash
+curl -s http://127.0.0.1:8000/api/v1/aftersales/preview \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "user_id": "u_demo",
+    "order_id": "ORD10002",
+    "goals": [
+      {"action": "track", "line_id": "SKU-MUG-CUSTOM"},
+      {"action": "return", "line_id": "SKU-MUG-CUSTOM", "reason": "质量问题"}
+    ]
+  }'
+```
+
+纯物流查询走 `direct`，批量返回同一笔订单的物流事实。单个退货或取消诉求及其附带的独立物流查询走 `template`，按固定流程核对订单和政策。多个退改诉求或带资格依赖的组合走 `dag`，由模型提出有条件的分支依赖，程序校验并并行执行就绪任务。模型不可用时，结构化组合诉求仍可用规则生成并行 DAG。返回的 `plan.source` 标明规则、模型或回退来源。
+
+每个退改分支返回 `decision` 和引用。需要补充的信息在 `follow_ups` 里按商品汇总。带资格依赖的后续分支会返回 `blocked` 和前置目标下标。质量退货可通过结构化请求提供 `return_kind: "quality"` 和 `proof_reference`，资格判断只表示可以提交申请，凭证由售后审核。
+
+自然语言路径会一次解析任务和依赖，并校验商品归属、依赖方向及循环。遇到可识别的明确条件，若解析结果漏掉前置或后续操作，系统会重试一次。仍无法确认时，接口要求用户澄清条件两端，暂缓创建工作流和报价。
+
+旧订单以 SKU 作为 `line_id`。单商品订单可使用整单签收和物流事实，多商品旧订单缺失的商品级履约和实付信息保留为空。已初始化商品级实付的模拟订单支持下方的完整流程。[组合售后条款](knowledge/aftersale_combined.md) 补充商品级取消、订单优惠分摊和部分退款。
+
+### 演示从核查到提交
+
+在仓库根目录运行 `python -m scripts.seed_demo`，然后打开前端顶部的 **售后工作台**。使用 `ORD20001` 和默认的「耳机退货、保护套取消」开始核查。补充演示凭证编号 `DEMO-PROOF-001` 后，只继续受影响的分支。报价为耳机 ¥290.41、保护套 ¥47.59，商品款合计 ¥338.00。确认后可查看退货申请和取消结果。演示会写入当前模拟库，同一个商品只接受一次整行售后提交。
+
+| 接口（位于 `/api/v1/aftersales` 下） | 用途 |
+| --- | --- |
+| `POST /workflows` 或 `POST /workflows/stream` | 开始并保存任务，流式版本推送任务进度 |
+| `GET /workflows/{id}?user_id=u_demo` | 读取已保存的任务、报价和回执 |
+| `POST /workflows/{id}/resume` 或 `POST /workflows/{id}/resume/stream` | 传入 `user_id`、当前 `revision` 以及按 `goal_index` 提交的 `inputs`；空 `inputs` 重试失败分支并复查商品状态 |
+| `POST /workflows/{id}/confirm` | 传入 `user_id` 和报价的 `revision`；相同版本重复提交返回原回执 |
+
+系统对临时查单和检索故障做有限重试，后续可从保留的分支结果恢复。提交时在同一数据库事务内复核商品状态和金额、写入整份方案的售后单及回执。提交冲突或故障会回滚本次写入，商品状态变更后可以重新核查报价。工作台的金额仅涵盖整条商品明细。取消时本地记录商品款退款，退货提交后进入待审核，运费另行处理。完整流程随预览接口在开发和测试环境启用，使用模拟商城和本地账务。
+
+### 组合售后评测
+
+```bash
+python -m eval.runner --task aftersales
+python -m eval.runner --task aftersales-dag
+python -m eval.runner --task aftersales --llm --aftersales-sample
+python -m eval.runner --task aftersales --llm
+```
+
+业务样例包含 10 类场景，每类 10 种表述，共 100 条。逐项核对目标、路由、依赖边、前置阻塞、政策引用、多轮补答后的报价、提交回执和重复确认。固定基线顺序核查各目标，动态组按依赖调度。每次运行使用独立内存数据库。离线版直接注入金标任务和依赖，用于核查执行；Flash 版从原文自行提取任务和依赖。加 `--aftersales-sample` 时固定选每类两条，共 20 条。Flash 使用最多 5 个并发案例，耗时含核查、补答和提交，排除环境初始化，受 API 并发与网络影响。 [业务样例](eval/dataset/aftersales_eval.jsonl)
+
+调度器单独运行 66 张合成图，包括 50 张有效图和 16 张无效图。有效图对照同图串行执行，验证任务执行一次、依赖完成后才启动、父节点结果正确传递，并记录峰值并发与耗时。无效图验证启动任何节点之前拒绝。 [调度器评测](eval/dag.py)
+
 <a id="architecture"></a>
 
 ## 🏗️ 系统架构

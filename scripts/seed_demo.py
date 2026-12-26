@@ -16,7 +16,7 @@ async def main() -> None:
             await seed_demo_data(session)
     finally:
         await engine.dispose()
-    print("Demo data ready for user u_demo (ORD10001–ORD10003).")
+    print("Demo data ready for user u_demo (ORD10001–ORD10003, ORD20001).")
 
 
 if __name__ == "__main__":

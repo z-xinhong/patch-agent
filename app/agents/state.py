@@ -2,9 +2,10 @@
 
 from typing import Any, TypedDict
 
+from app.aftersales.chat import AftersaleTurn
 from app.core.enums import QueryComplexity, RetrievalStrategy
 from app.schemas.agent import AgentPlan, ComplexityResult, IntentResult, ToolResult
-from app.schemas.chat import ActionProposal, ChatMessage
+from app.schemas.chat import ActionProposal, ChatAftersale, ChatMessage
 from app.schemas.common import LatencyBreakdown, TokenUsage
 from app.schemas.retrieval import Citation, RetrievedChunk
 
@@ -32,6 +33,8 @@ class AgentState(TypedDict, total=False):
     tool_results: list[ToolResult]
     pending_action: ActionProposal | None
     confirmed_action: ActionProposal | None
+    aftersale_turn: AftersaleTurn | None
+    aftersale: ChatAftersale | None
     confirm_action_id: str | None
     idempotency_key: str | None
     final_answer: str | None

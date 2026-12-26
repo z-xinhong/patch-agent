@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INTENT_PATH = ROOT / "eval/dataset/intent_100.jsonl"
 RAG_PATH = ROOT / "eval/dataset/rag_eval.jsonl"
 E2E_PATH = ROOT / "eval/dataset/e2e_eval.jsonl"
+AFTERSALES_PATH = ROOT / "eval/dataset/aftersales_eval.jsonl"
 REPORT_DIR = ROOT / "eval/reports"
 
 
@@ -565,10 +566,13 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--task",
-        choices=["all", "intent", "retrieval", "generation", "e2e"],
+        choices=["all", "intent", "retrieval", "generation", "e2e", "aftersales", "aftersales-dag"],
         default="all",
     )
     parser.add_argument("--llm", action="store_true")
+    parser.add_argument(
+        "--aftersales-sample", action="store_true", help="Run two cases per aftersales scenario"
+    )
     args = parser.parse_args()
 
     async def _go() -> dict:
@@ -589,6 +593,19 @@ def main() -> None:
             return {"retrieval": await eval_retrieval()}
         if args.task == "generation":
             return {"generation": await eval_generation()}
+        if args.task == "aftersales-dag":
+            from eval.dag import eval_dag
+
+            return {"aftersales_dag": await eval_dag()}
+        if args.task == "aftersales":
+            from eval.aftersales import eval_aftersales
+
+            return {
+                "generated_at": datetime.now(UTC).isoformat(),
+                "aftersales": await eval_aftersales(
+                    load_jsonl(AFTERSALES_PATH), llm=args.llm, sample=args.aftersales_sample
+                ),
+            }
         return {"e2e": await eval_e2e()}
 
     report = asyncio.run(_go())

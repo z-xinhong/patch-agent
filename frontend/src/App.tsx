@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, CircleHelp, Menu, PanelLeftOpen } from "lucide-react";
-import { checkHealth } from "./lib/api";
+import { checkHealth, getCapabilities } from "./lib/api";
 import { useChat } from "./hooks/useChat";
+import { AftersaleWorkbench } from "./components/AftersaleWorkbench";
 import { Composer } from "./components/Composer";
 import { Logo } from "./components/Logo";
 import { MessageView } from "./components/MessageView";
@@ -21,6 +22,8 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [aftersaleOpen, setAftersaleOpen] = useState(false);
+  const [aftersaleAvailable, setAftersaleAvailable] = useState(true);
   const [draft, setDraft] = useState("");
   const [healthy, setHealthy] = useState<boolean | null>(null);
   const [theme, setTheme] = useState<"light" | "dark">(() => localStorage.getItem("adaptive-rag-theme") === "dark" ? "dark" : "light");
@@ -33,6 +36,12 @@ function App() {
   useEffect(() => {
     const controller = new AbortController();
     void checkHealth(controller.signal).then(setHealthy);
+    void getCapabilities(controller.signal).then((capabilities) => {
+      if (capabilities?.aftersales_workflow === false) {
+        setAftersaleAvailable(false);
+        setAftersaleOpen(false);
+      }
+    });
     return () => controller.abort();
   }, []);
   useEffect(() => {
@@ -45,13 +54,14 @@ function App() {
   }, []);
 
   function newChat() {
+    setAftersaleOpen(false);
     chat.select(null);
     setDraft("");
     setSidebarOpen(false);
     window.setTimeout(() => inputRef.current?.focus(), 0);
   }
 
-  function selectChat(id: string) { chat.select(id); setSidebarOpen(false); setSearchOpen(false); }
+  function selectChat(id: string) { chat.select(id); setAftersaleOpen(false); setSidebarOpen(false); setSearchOpen(false); }
   function suggest(prompt: string) { setDraft(prompt); inputRef.current?.focus(); }
   function confirm(action: ActionProposal, messageId: string) {
     if (!chat.active) return;
@@ -67,12 +77,17 @@ function App() {
       <header className="topbar">
         <button className="icon-button open-sidebar" aria-label="打开侧栏" title="打开侧栏" onClick={() => { setSidebarCollapsed(false); setSidebarOpen(true); }}>{sidebarCollapsed ? <PanelLeftOpen size={20} /> : <Menu size={20} />}</button>
         <span className="model-title">Adaptive RAG</span>
+        {aftersaleAvailable && <button className="aftersale-tab" type="button" aria-pressed={aftersaleOpen} onClick={() => setAftersaleOpen(!aftersaleOpen)}>
+          {aftersaleOpen ? "返回对话" : "售后工作台"}
+        </button>}
         <div className="topbar-right"><span className={`connection-pill ${healthy === false ? "offline" : ""}`}><span />{healthy === null ? "连接中" : healthy ? "已连接" : "服务未连接"}</span><button className="icon-button help-button" title="说明" aria-label="说明" onClick={() => window.open("https://github.com/JEen-wang/Adaptive-rag", "_blank", "noopener,noreferrer")}><CircleHelp size={19} /></button></div>
       </header>
       {healthy === false && <div className="service-banner" role="status"><strong>暂时无法连接服务</strong><span>请确认后端已启动后重试。</span></div>}
+      {aftersaleOpen ? <AftersaleWorkbench /> : <>
       {chat.active ? <div className="chat-content"><MessageView conversation={chat.active} busy={chat.busy} onConfirm={confirm} onCancel={(messageId) => chat.dismissAction(chat.active!.id, messageId)} /></div>
         : <div className="welcome"><div className="welcome-inner"><Logo /><h1>有什么可以帮忙的？</h1><p>让知识、订单与售后服务在一次对话中自然协作。</p><div className="suggestions">{SUGGESTIONS.map((item) => <button key={item.title} onClick={() => suggest(item.prompt)}><span className="suggestion-icon">{item.icon}</span><span><strong>{item.title}</strong><small>{item.prompt}</small></span><ArrowDown size={15} /></button>)}</div></div></div>}
       <Composer busy={chat.busy} onSend={(message) => void chat.send(message)} onStop={chat.stop} draft={draft} onDraft={setDraft} inputRef={inputRef} />
+      </>}
     </main>
     {searchOpen && <SearchDialog conversations={chat.conversations} onClose={() => setSearchOpen(false)} onSelect={selectChat} />}
   </div>;
